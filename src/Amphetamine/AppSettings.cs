@@ -1,0 +1,48 @@
+using System.Text.Json;
+
+namespace Amphetamine;
+
+internal sealed class AppSettings
+{
+    public bool KeepDisplayOn { get; set; } = true;
+    public bool StartWithWindows { get; set; }
+    public bool MinimizeToTray { get; set; } = true;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
+    public static string SettingsDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Amphetamine");
+
+    public static string SettingsPath => Path.Combine(SettingsDirectory, "settings.json");
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+            {
+                string json = File.ReadAllText(SettingsPath);
+                AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json);
+                if (loaded is not null)
+                {
+                    return loaded;
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to defaults if the settings file is missing or unreadable.
+        }
+
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(SettingsDirectory);
+        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, JsonOptions));
+    }
+}

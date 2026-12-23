@@ -1,3 +1,51 @@
-# New repo
+# Amphetamine for Windows
 
-This repo was created by a Cursor cloud agent.
+A small Windows 11 desktop app that keeps your PC awake, similar to the macOS Amphetamine utility.
+
+Start a keep-awake session indefinitely or for a set time. While a session is running, Windows is asked not to sleep. You can keep the display on, or allow the display to turn off while the PC stays awake.
+
+## Features
+
+- Start a session for indefinitely, 2 hours, 1 hour, 45 minutes, 30 minutes, 15 minutes, or a custom duration
+- Show whether a session is active and the time remaining
+- End a session early
+- Choose whether the display stays on or may turn off
+- System tray menu with start, stop, and duration choices
+- Optional start with Windows
+- Restores normal sleep when a timed session ends or you stop it
+- Uses `SetThreadExecutionState`, so it does not need administrator rights
+
+## Requirements
+
+- Windows 11 (Windows 10 also works)
+- To build from source: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+
+The published app is self-contained and does not need a separate .NET install.
+
+## Run from source
+
+```powershell
+dotnet run --project src\Amphetamine\Amphetamine.csproj
+```
+
+## Build a standalone executable
+
+```powershell
+dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+```
+
+Then start `publish\Amphetamine.exe`.
+
+## Verify keep-awake behavior
+
+```powershell
+dotnet run --project src\Amphetamine\Amphetamine.csproj -- --self-test
+```
+
+The self-test starts indefinite and timed sessions, checks display-on versus display-may-sleep, stops a session early, and confirms that normal sleep is restored.
+
+## Notes
+
+- Closing the window hides the app in the tray. Use **Exit** from the tray menu to quit.
+- Start with Windows launches the app in the tray.
+- This app asks Windows not to sleep. It does not change your power plan.
