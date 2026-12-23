@@ -1,5 +1,5 @@
 #define MyAppName "Caffeinated"
-#define MyAppVersion "1.0.7"
+#define MyAppVersion "1.0.8"
 #define MyAppPublisher "Caffeinated"
 #define MyAppExeName "Caffeinated.exe"
 
@@ -15,8 +15,8 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
 OutputBaseFilename=CaffeinatedSetup
-Compression=lzma2
-SolidCompression=yes
+Compression=zip
+SolidCompression=no
 WizardStyle=modern
 SetupIconFile=..\src\Amphetamine\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
