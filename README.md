@@ -36,6 +36,16 @@ dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-c
 
 Then start `publish\Amphetamine.exe`. The app opens in the tray. Click the tray icon to show the window in the bottom-right corner above the taskbar.
 
+## Build a Windows installer
+
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
+```
+
+This writes `dist\AmphetamineSetup.exe`. The installer does not need administrator rights. It installs Amphetamine for the current user under `%LOCALAPPDATA%\Programs\Amphetamine` and adds a Start menu shortcut. After install, Amphetamine starts in the tray.
+
 ## Verify keep-awake behavior
 
 ```powershell
@@ -50,4 +60,5 @@ The self-test starts indefinite and timed sessions, checks display-on versus dis
 - Closing the window, clicking the tray icon again, or clicking away hides it back to the tray. A running session keeps going.
 - Use **Exit** from the tray menu to quit.
 - Start with Windows launches the app in the tray.
+- The Windows installer is per-user and does not require administrator rights.
 - This app asks Windows not to sleep. It does not change your power plan.
