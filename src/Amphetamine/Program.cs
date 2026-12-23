@@ -24,8 +24,7 @@ internal static class Program
             return 0;
         }
 
-        bool startHidden = args.Any(arg => string.Equals(arg, "--tray", StringComparison.OrdinalIgnoreCase));
-        Application.Run(new MainForm(startHidden));
+        Application.Run(new MainForm());
         return 0;
     }
 }

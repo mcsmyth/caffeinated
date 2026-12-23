@@ -15,15 +15,16 @@ internal sealed class MainForm : Form
     private readonly CheckBox _startWithWindows;
     private readonly DarkButton _endButton;
     private readonly List<DarkButton> _durationButtons = [];
-    private readonly bool _startHidden;
     private bool _allowClose;
+    private bool _allowVisible;
     private bool _syncingUi;
+    private bool _dialogOpen;
+    private DateTime _hiddenAtUtc;
     private TimeSpan? _activeDuration;
     private bool _activeCustom;
 
-    public MainForm(bool startHidden)
+    public MainForm()
     {
-        _startHidden = startHidden;
         _settings = AppSettings.Load();
         _settings.StartWithWindows = StartupRegistration.IsEnabled();
 
@@ -32,15 +33,16 @@ internal sealed class MainForm : Form
 
         Text = "Amphetamine";
         Icon = _idleIcon;
-        StartPosition = FormStartPosition.CenterScreen;
+        StartPosition = FormStartPosition.Manual;
         ClientSize = new Size(292, 282);
         Font = new Font("Segoe UI", 8.25f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
-        ShowInTaskbar = true;
+        ShowInTaskbar = false;
         MaximizeBox = false;
         MinimizeBox = false;
+        TopMost = true;
         Theme.ApplyDarkTitleBar(this);
 
         const int pad = 8;
@@ -167,7 +169,7 @@ internal sealed class MainForm : Form
             Visible = true,
             ContextMenuStrip = BuildTrayMenu()
         };
-        _tray.DoubleClick += (_, _) => ShowFromTray();
+        _tray.MouseClick += OnTrayClick;
 
         _session.Changed += (_, _) => RefreshUi();
         _session.Ended += (_, e) =>
@@ -179,15 +181,52 @@ internal sealed class MainForm : Form
         };
 
         FormClosing += OnFormClosing;
-        Shown += (_, _) =>
+        Deactivate += OnDeactivate;
+        LocationChanged += (_, _) =>
         {
-            if (_startHidden)
+            if (Visible)
             {
-                Hide();
+                AnchorToTrayCorner();
             }
         };
 
         RefreshUi();
+        AnchorToTrayCorner();
+    }
+
+    protected override void SetVisibleCore(bool value)
+    {
+        if (!_allowVisible)
+        {
+            if (!IsHandleCreated)
+            {
+                CreateHandle();
+            }
+
+            value = false;
+        }
+
+        base.SetVisibleCore(value);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int wmNcLButtonDown = 0xA1;
+        const int wmSysCommand = 0x0112;
+        const int htCaption = 2;
+        const int scMove = 0xF010;
+
+        if (m.Msg == wmSysCommand && (m.WParam.ToInt32() & 0xFFF0) == scMove)
+        {
+            return;
+        }
+
+        if (m.Msg == wmNcLButtonDown && m.WParam.ToInt32() == htCaption)
+        {
+            return;
+        }
+
+        base.WndProc(ref m);
     }
 
     protected override void Dispose(bool disposing)
@@ -306,16 +345,28 @@ internal sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Amphetamine", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ShowError(ex.Message);
         }
     }
 
     private void StartCustomSession()
     {
-        using var dialog = new CustomDurationForm();
-        if (dialog.ShowDialog(this) == DialogResult.OK)
+        _dialogOpen = true;
+        try
         {
-            StartSession(dialog.Duration, custom: true);
+            using var dialog = new CustomDurationForm();
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                StartSession(dialog.Duration, custom: true);
+            }
+        }
+        finally
+        {
+            _dialogOpen = false;
+            if (Visible)
+            {
+                Activate();
+            }
         }
     }
 
@@ -350,7 +401,20 @@ internal sealed class MainForm : Form
             _syncingUi = true;
             _startWithWindows.Checked = StartupRegistration.IsEnabled();
             _syncingUi = false;
-            MessageBox.Show(this, ex.Message, "Amphetamine", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ShowError(ex.Message);
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        _dialogOpen = true;
+        try
+        {
+            MessageBox.Show(this, message, "Amphetamine", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _dialogOpen = false;
         }
     }
 
@@ -420,11 +484,68 @@ internal sealed class MainForm : Form
         }
     }
 
+    private void OnTrayClick(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left)
+        {
+            return;
+        }
+
+        if (Visible)
+        {
+            HideToTray();
+            return;
+        }
+
+        if ((DateTime.UtcNow - _hiddenAtUtc).TotalMilliseconds < 350)
+        {
+            return;
+        }
+
+        ShowFromTray();
+    }
+
     private void ShowFromTray()
     {
+        _allowVisible = true;
+        AnchorToTrayCorner();
         Show();
         WindowState = FormWindowState.Normal;
         Activate();
+        AnchorToTrayCorner();
+    }
+
+    private void HideToTray()
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        Hide();
+        _hiddenAtUtc = DateTime.UtcNow;
+    }
+
+    private void AnchorToTrayCorner()
+    {
+        Screen screen = Screen.FromPoint(Cursor.Position);
+        Rectangle work = screen.WorkingArea;
+        int left = work.Right - Width - 8;
+        int top = work.Bottom - Height - 8;
+        if (Left != left || Top != top)
+        {
+            Location = new Point(left, top);
+        }
+    }
+
+    private void OnDeactivate(object? sender, EventArgs e)
+    {
+        if (_allowClose || _dialogOpen || !Visible)
+        {
+            return;
+        }
+
+        HideToTray();
     }
 
     private void ExitApp()
@@ -436,10 +557,10 @@ internal sealed class MainForm : Form
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
     {
-        if (!_allowClose && e.CloseReason == CloseReason.UserClosing && _settings.MinimizeToTray)
+        if (!_allowClose && e.CloseReason == CloseReason.UserClosing)
         {
             e.Cancel = true;
-            Hide();
+            HideToTray();
             return;
         }
 

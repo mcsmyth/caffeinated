@@ -34,7 +34,7 @@ dotnet run --project src\Amphetamine\Amphetamine.csproj
 dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-Then start `publish\Amphetamine.exe`.
+Then start `publish\Amphetamine.exe`. The app opens in the tray. Click the tray icon to show the window in the bottom-right corner above the taskbar.
 
 ## Verify keep-awake behavior
 
@@ -46,6 +46,8 @@ The self-test starts indefinite and timed sessions, checks display-on versus dis
 
 ## Notes
 
-- Closing the window hides the app in the tray. Use **Exit** from the tray menu to quit.
+- Launching the app shows only the tray icon. Click the tray icon to open the window in the bottom-right corner.
+- Closing the window, clicking the tray icon again, or clicking away hides it back to the tray. A running session keeps going.
+- Use **Exit** from the tray menu to quit.
 - Start with Windows launches the app in the tray.
 - This app asks Windows not to sleep. It does not change your power plan.
