@@ -84,3 +84,8 @@ The self-test starts indefinite and timed sessions, checks display-on versus dis
 
 Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for details.
 
+## 📄 License
+
+[MIT](LICENSE)
+
+

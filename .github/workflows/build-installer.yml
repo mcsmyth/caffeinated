@@ -120,6 +120,21 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: dist
 
+      - name: Verify Authenticode signatures
+        if: env.HAS_SIGNPATH_TOKEN == 'true' && env.SIGNPATH_ORG_ID != ''
+        shell: pwsh
+        run: |
+          foreach ($file in @('publish\Caffeinated.exe', 'dist\CaffeinatedSetup.exe')) {
+            $sig = Get-AuthenticodeSignature -FilePath $file
+            Write-Host "$file -> Status=$($sig.Status) Subject=$($sig.SignerCertificate.Subject)"
+            if (-not $sig.SignerCertificate) {
+              throw "$file is missing a signing certificate."
+            }
+            if ($env:SIGNPATH_POLICY -eq 'release-signing' -and $sig.Status -ne 'Valid') {
+              throw "$file failed Authenticode validation: $($sig.Status) ($($sig.StatusMessage))"
+            }
+          }
+
       - name: Upload CaffeinatedSetup.exe artifact
         uses: actions/upload-artifact@v4
         with:
