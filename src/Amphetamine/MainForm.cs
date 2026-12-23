@@ -11,6 +11,7 @@ internal sealed class MainForm : Form
     private readonly Panel _statusCard;
     private readonly TableLayoutPanel _durationGrid;
     private readonly TableLayoutPanel _drinkGrid;
+    private readonly PictureBox _statusIcon;
     private readonly Label _statusValue;
     private readonly Label _remainingValue;
     private readonly Label _displayHint;
@@ -32,6 +33,10 @@ internal sealed class MainForm : Form
     private bool _activeCustom;
     private string? _activeStatusMessage;
     private DrinkStyle _activeIconStyle = DrinkStyle.Coffee;
+    private Bitmap? _statusIconBitmap;
+    private DrinkStyle _statusIconStyle = DrinkStyle.Coffee;
+    private bool _statusIconActive;
+    private int _statusIconSize;
     private Font? _bodyFont;
     private Font? _statusFont;
     private int _fontDpi;
@@ -92,6 +97,12 @@ internal sealed class MainForm : Form
             BackColor = Theme.Panel,
             Margin = Padding.Empty
         };
+        _statusIcon = new PictureBox
+        {
+            BackColor = Theme.Panel,
+            SizeMode = PictureBoxSizeMode.StretchImage,
+            Margin = Padding.Empty
+        };
         _statusValue = new Label
         {
             Text = "Idle",
@@ -106,9 +117,9 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Muted,
             BackColor = Theme.Panel,
             AutoSize = false,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleCenter
         };
-        _statusCard.Controls.AddRange([_statusValue, _remainingValue]);
+        _statusCard.Controls.AddRange([_statusIcon, _statusValue, _remainingValue]);
 
         _durationGrid = new TableLayoutPanel
         {
@@ -264,6 +275,7 @@ internal sealed class MainForm : Form
     }
 
     internal Panel StatusCard => _statusCard;
+    internal PictureBox StatusIcon => _statusIcon;
     internal TableLayoutPanel DurationGrid => _durationGrid;
     internal TableLayoutPanel DrinkGrid => _drinkGrid;
     internal DarkButton CustomButton => _customButton;
@@ -343,6 +355,9 @@ internal sealed class MainForm : Form
             }
 
             _icons.Clear();
+            _statusIcon.Image = null;
+            _statusIconBitmap?.Dispose();
+            _statusIconBitmap = null;
             _bodyFont?.Dispose();
             _bodyFont = null;
             _statusFont?.Dispose();
@@ -372,10 +387,10 @@ internal sealed class MainForm : Form
             int buttonGap = ScalePx(4);
 
             int statusHeight = MeasureStatusMessages(_statusValue).Height;
+            int iconSize = GetStatusIconSize(statusHeight);
+            int statusRowHeight = Math.Max(statusHeight, iconSize);
             int remainingHeight = MeasureLabel(_remainingValue, LongestRemainingText()).Height;
-            int cardHeight = innerPad + statusHeight + innerGap + remainingHeight + innerPad;
-            _statusValue.SetBounds(innerPad, innerPad, Math.Max(1, Width), statusHeight);
-            _remainingValue.SetBounds(innerPad, innerPad + statusHeight + innerGap, Math.Max(1, Width), remainingHeight);
+            int cardHeight = innerPad + statusRowHeight + innerGap + remainingHeight + innerPad;
 
             int buttonHeight = Math.Max(ScalePx(30), MeasureText("Indefinitely", Font).Height + ScalePx(12));
             int drinkHeight = Math.Max(ScalePx(26), MeasureText("Coffee", Font).Height + ScalePx(10));
@@ -389,7 +404,7 @@ internal sealed class MainForm : Form
                     MeasureLabel(_displayHint, "Display may turn off. The PC stays awake.").Height));
             int checkHeight = Math.Max(ScalePx(22), MeasureCheck(_startWithWindows).Height);
 
-            int contentWidth = MeasureContentWidth(buttonGap);
+            int contentWidth = MeasureContentWidth(buttonGap, iconSize);
             int gridHeight = (buttonHeight * 3) + (buttonGap * 2);
 
             _durationGrid.Margin = new Padding(0, 0, 0, gap);
@@ -434,12 +449,11 @@ internal sealed class MainForm : Form
             MinimumSize = Size;
             MaximumSize = Size;
 
-            _statusValue.Width = Math.Max(1, contentWidth - (innerPad * 2));
-            _remainingValue.Width = Math.Max(1, contentWidth - (innerPad * 2));
             PerformLayout();
             _root.PerformLayout();
             _durationGrid.PerformLayout();
             _drinkGrid.PerformLayout();
+            LayoutStatusCard(contentWidth);
         }
         finally
         {
@@ -495,7 +509,7 @@ internal sealed class MainForm : Form
         _fontsSimulated = simulateFonts;
     }
 
-    private int MeasureContentWidth(int buttonGap)
+    private int MeasureContentWidth(int buttonGap, int iconSize)
     {
         int buttonText = 0;
         foreach (DarkButton button in _durationButtons)
@@ -520,13 +534,81 @@ internal sealed class MainForm : Form
         int hint = Math.Max(
             MeasureLabel(_displayHint, "Display stays on during a session.").Width,
             MeasureLabel(_displayHint, "Display may turn off. The PC stays awake.").Width);
+        int iconGap = ScalePx(6);
         int status = Math.Max(
-            MeasureStatusMessages(_statusValue).Width,
+            iconSize + iconGap + MeasureStatusMessages(_statusValue).Width,
             MeasureLabel(_remainingValue, LongestRemainingText()).Width) + ScalePx(20);
 
         return Math.Max(
             ScalePx(292),
             Math.Max(grid, Math.Max(drinkGrid, Math.Max(radio, Math.Max(check, Math.Max(hint, status))))));
+    }
+
+    private int GetStatusIconSize(int statusHeight) => Math.Max(ScalePx(18), statusHeight);
+
+    private void LayoutStatusCard(int? knownCardWidth = null)
+    {
+        int cardWidth = knownCardWidth ?? _statusCard.ClientSize.Width;
+        if (cardWidth <= 0)
+        {
+            return;
+        }
+
+        int innerPad = ScalePx(10);
+        int innerGap = ScalePx(4);
+        int iconGap = ScalePx(6);
+        int innerWidth = Math.Max(1, cardWidth - (innerPad * 2));
+
+        int statusHeight = MeasureStatusMessages(_statusValue).Height;
+        int iconSize = GetStatusIconSize(statusHeight);
+        int statusRowHeight = Math.Max(statusHeight, iconSize);
+        int remainingHeight = MeasureLabel(_remainingValue, LongestRemainingText()).Height;
+
+        int textWidth = Math.Min(
+            Math.Max(1, innerWidth - iconSize - iconGap),
+            MeasureLabel(_statusValue, _statusValue.Text).Width + ScalePx(2));
+        int totalRowWidth = iconSize + iconGap + textWidth;
+        int startX = innerPad + Math.Max(0, (innerWidth - totalRowWidth) / 2);
+
+        _statusIcon.SetBounds(
+            startX,
+            innerPad + Math.Max(0, (statusRowHeight - iconSize) / 2),
+            iconSize,
+            iconSize);
+        _statusValue.SetBounds(
+            startX + iconSize + iconGap,
+            innerPad + Math.Max(0, (statusRowHeight - statusHeight) / 2),
+            textWidth,
+            statusHeight);
+        _remainingValue.SetBounds(
+            innerPad,
+            innerPad + statusRowHeight + innerGap,
+            innerWidth,
+            remainingHeight);
+
+        DrinkStyle style = _session.IsActive ? _activeIconStyle : _settings.DrinkStyle;
+        UpdateStatusIcon(_session.IsActive, style, iconSize);
+    }
+
+    private void UpdateStatusIcon(bool active, DrinkStyle style, int iconSize)
+    {
+        DrinkStyle resolved = style == DrinkStyle.Mix ? DrinkStyle.Coffee : style;
+        int clampedSize = Math.Max(16, iconSize);
+        if (_statusIconBitmap is not null
+            && _statusIconStyle == resolved
+            && _statusIconActive == active
+            && _statusIconSize == clampedSize)
+        {
+            return;
+        }
+
+        Bitmap next = AppIcons.Draw(clampedSize, active, resolved);
+        _statusIcon.Image = next;
+        _statusIconBitmap?.Dispose();
+        _statusIconBitmap = next;
+        _statusIconStyle = resolved;
+        _statusIconActive = active;
+        _statusIconSize = clampedSize;
     }
 
     private void ApplyDurationButtonMargins(int buttonGap, int buttonHeight)
@@ -871,6 +953,7 @@ internal sealed class MainForm : Form
 
         HighlightActiveDuration();
         HighlightDrinkStyle();
+        LayoutStatusCard();
 
         _displayHint.Text = _settings.KeepDisplayOn
             ? "Display stays on during a session."

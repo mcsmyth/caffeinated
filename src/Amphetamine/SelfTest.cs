@@ -213,6 +213,7 @@ internal static class SelfTest
         Rectangle allow = BoundsOn(form, form.AllowDisplayOff);
         Rectangle hint = BoundsOn(form, form.DisplayHint);
         Rectangle start = BoundsOn(form, form.StartWithWindowsBox);
+        Rectangle statusIcon = BoundsOn(form, form.StatusIcon);
         Rectangle statusValue = BoundsOn(form, form.StatusValue);
         Rectangle remaining = BoundsOn(form, form.RemainingValue);
 
@@ -254,20 +255,30 @@ internal static class SelfTest
             !HasOverlap(siblings),
             DescribeOverlap(siblings));
 
-        Rectangle[] cardLabels = [statusValue, remaining];
+        Rectangle[] cardItems = [statusIcon, statusValue, remaining];
         check(
-            $"{prefix}: status labels do not overlap",
-            !HasOverlap(cardLabels),
-            DescribeOverlap(cardLabels));
+            $"{prefix}: status icon and labels do not overlap",
+            !HasOverlap(cardItems),
+            DescribeOverlap(cardItems));
         check(
-            $"{prefix}: status labels stay inside the status card",
-            status.Contains(statusValue) && status.Contains(remaining),
-            $"card={status} status={statusValue} remaining={remaining}");
+            $"{prefix}: status icon and labels stay inside the status card",
+            status.Contains(statusIcon) && status.Contains(statusValue) && status.Contains(remaining),
+            $"card={status} icon={statusIcon} status={statusValue} remaining={remaining}");
+        check(
+            $"{prefix}: status icon sits in front of status text and is centered",
+            statusIcon.Right <= statusValue.Left
+                && Nearly(statusIcon.Left - status.Left, status.Right - statusValue.Right, 3),
+            $"card={status} icon={statusIcon} status={statusValue}");
 
         CheckFits(check, $"{prefix}: Idle/status text", form.StatusValue, form.StatusValue.Text);
+        int availableMessageWidth = status.Width - statusIcon.Width - (statusValue.Left - statusIcon.Right) - 20;
         foreach (string message in StatusMessages.All)
         {
-            CheckFits(check, $"{prefix}: status message '{message}'", form.StatusValue, message);
+            Size measured = MeasureText(message, form.StatusValue.Font);
+            check(
+                $"{prefix}: status card fits icon + '{message}'",
+                availableMessageWidth >= measured.Width && form.StatusValue.Height >= measured.Height + 2,
+                $"availW={availableMessageWidth} textW={measured.Width} h={form.StatusValue.Height} textH={measured.Height}");
         }
 
         CheckFits(check, $"{prefix}: remaining text", form.RemainingValue, "No session running");
