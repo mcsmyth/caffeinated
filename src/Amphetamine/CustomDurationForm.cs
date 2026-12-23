@@ -15,8 +15,10 @@ internal sealed class CustomDurationForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(220, 92);
-        Font = new Font("Segoe UI", 8.25f);
+        AutoScaleDimensions = new SizeF(96f, 96f);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(236, 104);
+        Font = new Font("Segoe UI", 9f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         Theme.ApplyDarkTitleBar(this);

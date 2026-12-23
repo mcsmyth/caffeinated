@@ -28,14 +28,15 @@ internal sealed class MainForm : Form
         _settings = AppSettings.Load();
         _settings.StartWithWindows = StartupRegistration.IsEnabled();
 
-        _idleIcon = AppIcons.Create(sessionActive: false);
-        _activeIcon = AppIcons.Create(sessionActive: true);
+        _idleIcon = AppIcons.CreateMultiSize(sessionActive: false);
+        _activeIcon = AppIcons.CreateMultiSize(sessionActive: true);
 
         Text = "Amphetamine";
         Icon = _idleIcon;
         StartPosition = FormStartPosition.Manual;
-        ClientSize = new Size(292, 282);
-        Font = new Font("Segoe UI", 8.25f);
+        AutoScaleDimensions = new SizeF(96f, 96f);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Font = new Font("Segoe UI", 9f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -45,22 +46,22 @@ internal sealed class MainForm : Form
         TopMost = true;
         Theme.ApplyDarkTitleBar(this);
 
-        const int pad = 8;
-        const int contentWidth = 276;
-        const int buttonWidth = 136;
-        const int buttonHeight = 24;
+        const int pad = 10;
+        const int contentWidth = 292;
+        const int buttonWidth = 144;
+        const int buttonHeight = 28;
         const int buttonGap = 4;
 
-        var statusCard = MakeCard(pad, pad, contentWidth, 40);
+        var statusCard = MakeCard(pad, pad, contentWidth, 54);
         _statusValue = new Label
         {
             Text = "Idle",
-            Font = new Font("Segoe UI Semibold", 9.75f),
+            Font = new Font("Segoe UI Semibold", 10f),
             ForeColor = Theme.Text,
             BackColor = Theme.Panel,
             AutoSize = true,
-            Left = 8,
-            Top = 3
+            Left = 10,
+            Top = 6
         };
         _remainingValue = new Label
         {
@@ -68,12 +69,12 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Muted,
             BackColor = Theme.Panel,
             AutoSize = true,
-            Left = 8,
-            Top = 21
+            Left = 10,
+            Top = 28
         };
         statusCard.Controls.AddRange([_statusValue, _remainingValue]);
 
-        int buttonTop = 54;
+        int buttonTop = 72;
         int index = 0;
         foreach ((string label, TimeSpan? duration) in DurationPresets.All)
         {
@@ -106,7 +107,7 @@ internal sealed class MainForm : Form
         {
             Text = "Keep the display on",
             Left = pad,
-            Top = 168,
+            Top = 196,
             AutoSize = true,
             ForeColor = Theme.Text,
             BackColor = Theme.Window,
@@ -116,7 +117,7 @@ internal sealed class MainForm : Form
         {
             Text = "Allow the display to turn off",
             Left = pad,
-            Top = 186,
+            Top = 218,
             AutoSize = true,
             ForeColor = Theme.Text,
             BackColor = Theme.Window,
@@ -129,7 +130,7 @@ internal sealed class MainForm : Form
             BackColor = Theme.Window,
             AutoSize = true,
             Left = pad,
-            Top = 206
+            Top = 242
         };
         _keepDisplayOn.CheckedChanged += OnDisplayChoiceChanged;
         _allowDisplayOff.CheckedChanged += OnDisplayChoiceChanged;
@@ -138,9 +139,9 @@ internal sealed class MainForm : Form
         {
             Text = "End session",
             Left = pad,
-            Top = 226,
+            Top = 266,
             Width = contentWidth,
-            Height = 26,
+            Height = 30,
             Enabled = false
         };
         _endButton.Click += (_, _) => _session.Stop();
@@ -149,7 +150,7 @@ internal sealed class MainForm : Form
         {
             Text = "Start with Windows",
             Left = pad,
-            Top = 256,
+            Top = 304,
             AutoSize = true,
             ForeColor = Theme.Text,
             BackColor = Theme.Window,
@@ -160,7 +161,7 @@ internal sealed class MainForm : Form
         Controls.AddRange([
             statusCard, _keepDisplayOn, _allowDisplayOff, _displayHint, _endButton, _startWithWindows
         ]);
-        ClientSize = new Size(292, 282);
+        FitToContents();
 
         _tray = new NotifyIcon
         {
@@ -189,8 +190,17 @@ internal sealed class MainForm : Form
                 AnchorToTrayCorner();
             }
         };
+        DpiChanged += (_, _) =>
+        {
+            FitToContents();
+            if (Visible)
+            {
+                AnchorToTrayCorner();
+            }
+        };
 
         RefreshUi();
+        FitToContents();
         AnchorToTrayCorner();
     }
 
@@ -508,10 +518,12 @@ internal sealed class MainForm : Form
     private void ShowFromTray()
     {
         _allowVisible = true;
+        FitToContents();
         AnchorToTrayCorner();
         Show();
         WindowState = FormWindowState.Normal;
         Activate();
+        FitToContents();
         AnchorToTrayCorner();
     }
 
@@ -526,12 +538,27 @@ internal sealed class MainForm : Form
         _hiddenAtUtc = DateTime.UtcNow;
     }
 
+    private void FitToContents()
+    {
+        int right = 0;
+        int bottom = 0;
+        foreach (Control control in Controls)
+        {
+            right = Math.Max(right, control.Right);
+            bottom = Math.Max(bottom, control.Bottom);
+        }
+
+        int pad = LogicalToDeviceUnits(10);
+        ClientSize = new Size(right + pad, bottom + pad);
+    }
+
     private void AnchorToTrayCorner()
     {
         Screen screen = Screen.FromPoint(Cursor.Position);
         Rectangle work = screen.WorkingArea;
-        int left = work.Right - Width - 8;
-        int top = work.Bottom - Height - 8;
+        int margin = LogicalToDeviceUnits(8);
+        int left = work.Right - Width - margin;
+        int top = work.Bottom - Height - margin;
         if (Left != left || Top != top)
         {
             Location = new Point(left, top);
