@@ -18,7 +18,7 @@ Choose to **keep the display on** for dashboards, calls, and presentations — o
 Caffeinated lives quietly in your system tray with zero taskbar clutter. Click the tray icon to pop open a sleek, compact dark control panel anchored in the bottom-right corner right above the taskbar.
 
 ### 🟢 Glanceable Coffee Mug Tray Icon
-Know your status in a split second: an **empty coffee mug** when idle, and a **filled, steaming green coffee mug** whenever a keep-awake session is active (with a tooltip showing the current state or time left).
+Know your status in a split second: an **empty coffee mug** when idle, and a **filled, steaming coffee mug** whenever a keep-awake session is active (with a tooltip showing the current state or time left).
 
 ### ⏹️ End Sessions Anytime
 Done early? Hit **End session** in the popup or from the tray menu to wrap things up immediately — no waiting out the clock.

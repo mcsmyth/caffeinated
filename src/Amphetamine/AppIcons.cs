@@ -78,6 +78,8 @@ internal static class AppIcons
         return bitmap;
     }
 
+    private static readonly Color MugColor = Color.FromArgb(250, 250, 252);
+
     private static void DrawArtwork(Graphics g, int size, bool sessionActive, bool appTile, float stroke)
     {
         if (appTile)
@@ -97,21 +99,12 @@ internal static class AppIcons
 
         if (sessionActive)
         {
-            using var coffee = new SolidBrush(Theme.Green);
-            g.FillPath(coffee, cup);
-
-            using GraphicsPath liquid = LiquidPath(layout, stroke);
-            using var deep = new SolidBrush(Color.FromArgb(42, 186, 86));
-            g.FillPath(deep, liquid);
-
-            DrawMeniscus(g, layout, stroke);
+            using var fill = new SolidBrush(MugColor);
+            g.FillPath(fill, cup);
             DrawSteam(g, layout, stroke);
         }
 
-        Color outline = sessionActive
-            ? Color.FromArgb(232, 255, 240)
-            : Color.FromArgb(250, 250, 252);
-        using var pen = new Pen(outline, stroke)
+        using var pen = new Pen(MugColor, stroke)
         {
             LineJoin = LineJoin.Round,
             StartCap = LineCap.Round,
@@ -180,41 +173,12 @@ internal static class AppIcons
         return path;
     }
 
-    private static GraphicsPath LiquidPath(MugLayout mug, float stroke)
-    {
-        float inset = stroke * 1.15f;
-        float left = mug.Left + mug.Taper * 0.35f + inset;
-        float top = mug.Top + mug.Height * 0.22f;
-        float right = mug.Left + mug.Width - mug.Taper * 0.35f - inset;
-        float bottom = mug.Top + mug.Height - inset;
-        float botR = Math.Max(1f, mug.BottomRadius - inset);
-        var path = new GraphicsPath();
-        path.AddLine(left, top, right, top);
-        path.AddLine(right, top, right - mug.Taper * 0.4f, bottom - botR);
-        path.AddArc(right - mug.Taper * 0.4f - botR * 2f, bottom - botR * 2f, botR * 2f, botR * 2f, 0, 90);
-        path.AddLine(right - mug.Taper * 0.4f - botR, bottom, left + mug.Taper * 0.4f + botR, bottom);
-        path.AddArc(left + mug.Taper * 0.4f, bottom - botR * 2f, botR * 2f, botR * 2f, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
-
-    private static void DrawMeniscus(Graphics g, MugLayout mug, float stroke)
-    {
-        float inset = stroke * 1.4f;
-        float x = mug.Left + inset;
-        float y = mug.Top + mug.Height * 0.16f;
-        float w = mug.Width - inset * 2f;
-        float h = Math.Max(stroke * 1.6f, mug.Canvas * 0.035f);
-        using var brush = new SolidBrush(Color.FromArgb(170, 214, 255, 220));
-        g.FillEllipse(brush, x, y, w, h);
-    }
-
     private static void DrawSteam(Graphics g, MugLayout mug, float stroke)
     {
         float steamStroke = mug.Canvas <= 24
             ? Math.Max(stroke * 0.95f, mug.Canvas * 0.055f)
             : Math.Max(stroke * 0.72f, mug.Canvas * 0.018f);
-        using var pen = new Pen(Color.FromArgb(220, 236, 255, 242), steamStroke)
+        using var pen = new Pen(MugColor, steamStroke)
         {
             StartCap = LineCap.Round,
             EndCap = LineCap.Round,

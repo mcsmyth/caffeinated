@@ -36,6 +36,10 @@ jobs:
             choco install innosetup -y --no-progress
           }
 
+      - name: Regenerate app.ico from AppIcons
+        shell: pwsh
+        run: dotnet run --project src\Amphetamine\Amphetamine.csproj -- --write-icon src\Amphetamine\app.ico
+
       - name: Build standalone EXE and Inno Setup installer
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
