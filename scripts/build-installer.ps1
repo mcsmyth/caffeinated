@@ -8,6 +8,9 @@ if (-not $dotnet) {
     $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
 }
 
+dotnet run --project src\Amphetamine\Amphetamine.csproj -- --write-icon src\Amphetamine\app.ico
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
