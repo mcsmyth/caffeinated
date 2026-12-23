@@ -73,9 +73,8 @@ $win.SetFocus()
 Invoke-Named $win 'Indefinitely'
 Start-Sleep -Milliseconds 600
 $win = Get-AmphetamineWindow
-$status = Get-LabelText $win 'Keeping this PC awake'
 $remain = Get-LabelText $win 'Until you end the session'
-$results += "INDEFINITE status=$status remain=$remain"
+$results += "INDEFINITE remain=$remain"
 Save-Shot (Join-Path $media 'caffeinated-indefinite.png')
 
 Select-Named $win 'Allow the display to turn off'
@@ -101,9 +100,8 @@ Save-Shot (Join-Path $media 'caffeinated-stopped.png')
 Invoke-Named $win '15 minutes'
 Start-Sleep -Milliseconds 600
 $win = Get-AmphetamineWindow
-$status = Get-LabelText $win 'Keeping this PC awake'
 $remain = Get-LabelText $win 'remaining'
-$results += "TIMED status=$status remain=$remain"
+$results += "TIMED remain=$remain"
 Save-Shot (Join-Path $media 'caffeinated-timed.png')
 
 Invoke-Named $win 'End session'

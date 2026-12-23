@@ -11,6 +11,7 @@ internal sealed class MainForm : Form
     private readonly TableLayoutPanel _root;
     private readonly Panel _statusCard;
     private readonly TableLayoutPanel _durationGrid;
+    private readonly TableLayoutPanel _drinkGrid;
     private readonly Label _statusValue;
     private readonly Label _remainingValue;
     private readonly Label _displayHint;
@@ -20,6 +21,7 @@ internal sealed class MainForm : Form
     private readonly DarkButton _endButton;
     private readonly DarkButton _customButton;
     private readonly List<DarkButton> _durationButtons = [];
+    private readonly List<DarkButton> _drinkButtons = [];
     private readonly bool _enableTray;
     private bool _allowClose;
     private bool _allowVisible;
@@ -29,6 +31,7 @@ internal sealed class MainForm : Form
     private DateTime _hiddenAtUtc;
     private TimeSpan? _activeDuration;
     private bool _activeCustom;
+    private string? _activeStatusMessage;
     private Font? _bodyFont;
     private Font? _statusFont;
     private int _fontDpi;
@@ -69,7 +72,7 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 8,
+            RowCount = 9,
             BackColor = Theme.Window,
             Margin = Padding.Empty,
             Padding = Padding.Empty
@@ -148,6 +151,36 @@ internal sealed class MainForm : Form
             Margin = Padding.Empty
         };
 
+        _drinkGrid = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = StatusMessages.Styles.Length,
+            RowCount = 1,
+            BackColor = Theme.Window,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        float drinkColumnWidth = 100f / StatusMessages.Styles.Length;
+        for (int i = 0; i < StatusMessages.Styles.Length; i++)
+        {
+            _drinkGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, drinkColumnWidth));
+        }
+
+        _drinkGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
+        for (int i = 0; i < StatusMessages.Styles.Length; i++)
+        {
+            (DrinkStyle style, string shortLabel, _) = StatusMessages.Styles[i];
+            var button = new DarkButton
+            {
+                Text = shortLabel,
+                Dock = DockStyle.Fill,
+                Tag = style
+            };
+            button.Click += (_, _) => SetDrinkStyle(style);
+            _drinkButtons.Add(button);
+            _drinkGrid.Controls.Add(button, i, 0);
+        }
+
         _endButton = new DarkButton
         {
             Text = "End session",
@@ -175,8 +208,9 @@ internal sealed class MainForm : Form
         _root.Controls.Add(_keepDisplayOn, 0, 3);
         _root.Controls.Add(_allowDisplayOff, 0, 4);
         _root.Controls.Add(_displayHint, 0, 5);
-        _root.Controls.Add(_endButton, 0, 6);
-        _root.Controls.Add(_startWithWindows, 0, 7);
+        _root.Controls.Add(_drinkGrid, 0, 6);
+        _root.Controls.Add(_endButton, 0, 7);
+        _root.Controls.Add(_startWithWindows, 0, 8);
         Controls.Add(_root);
         Controls.Add(_caption);
 
@@ -228,6 +262,7 @@ internal sealed class MainForm : Form
 
     internal Panel StatusCard => _statusCard;
     internal TableLayoutPanel DurationGrid => _durationGrid;
+    internal TableLayoutPanel DrinkGrid => _drinkGrid;
     internal DarkButton CustomButton => _customButton;
     internal DarkButton EndButton => _endButton;
     internal Label StatusValue => _statusValue;
@@ -237,6 +272,7 @@ internal sealed class MainForm : Form
     internal RadioButton AllowDisplayOff => _allowDisplayOff;
     internal CheckBox StartWithWindowsBox => _startWithWindows;
     internal IReadOnlyList<DarkButton> DurationButtons => _durationButtons;
+    internal IReadOnlyList<DarkButton> DrinkButtons => _drinkButtons;
 
     internal void ApplyLayoutForDpi(int dpi)
     {
@@ -328,13 +364,14 @@ internal sealed class MainForm : Form
             int innerGap = ScalePx(4);
             int buttonGap = ScalePx(4);
 
-            int statusHeight = MeasureLabel(_statusValue, "Keeping this PC awake").Height;
+            int statusHeight = MeasureStatusMessages(_statusValue).Height;
             int remainingHeight = MeasureLabel(_remainingValue, LongestRemainingText()).Height;
             int cardHeight = innerPad + statusHeight + innerGap + remainingHeight + innerPad;
             _statusValue.SetBounds(innerPad, innerPad, Math.Max(1, Width), statusHeight);
             _remainingValue.SetBounds(innerPad, innerPad + statusHeight + innerGap, Math.Max(1, Width), remainingHeight);
 
             int buttonHeight = Math.Max(ScalePx(30), MeasureText("Indefinitely", Font).Height + ScalePx(12));
+            int drinkHeight = Math.Max(ScalePx(26), MeasureText("Coffee", Font).Height + ScalePx(10));
             int radioHeight = Math.Max(
                 ScalePx(22),
                 Math.Max(MeasureRadio(_keepDisplayOn).Height, MeasureRadio(_allowDisplayOff).Height));
@@ -353,6 +390,7 @@ internal sealed class MainForm : Form
             _keepDisplayOn.Margin = new Padding(0, 0, 0, ScalePx(2));
             _allowDisplayOff.Margin = new Padding(0, 0, 0, gap);
             _displayHint.Margin = new Padding(0, 0, 0, gap);
+            _drinkGrid.Margin = new Padding(0, 0, 0, gap);
             _endButton.Margin = new Padding(0, 0, 0, gap);
             _startWithWindows.Margin = Padding.Empty;
             _statusCard.Margin = new Padding(0, 0, 0, gap);
@@ -363,10 +401,12 @@ internal sealed class MainForm : Form
             SetRow(3, radioHeight + ScalePx(2));
             SetRow(4, radioHeight + gap);
             SetRow(5, hintHeight + gap);
-            SetRow(6, buttonHeight + gap);
-            SetRow(7, checkHeight);
+            SetRow(6, drinkHeight + gap);
+            SetRow(7, buttonHeight + gap);
+            SetRow(8, checkHeight);
 
             ApplyDurationButtonMargins(buttonGap, buttonHeight);
+            ApplyDrinkButtonMargins(buttonGap, drinkHeight);
 
             int clientWidth = contentWidth + (pad * 2);
             int clientHeight = pad
@@ -376,6 +416,7 @@ internal sealed class MainForm : Form
                 + radioHeight + ScalePx(2)
                 + radioHeight + gap
                 + hintHeight + gap
+                + drinkHeight + gap
                 + buttonHeight + gap
                 + checkHeight
                 + pad;
@@ -391,6 +432,7 @@ internal sealed class MainForm : Form
             PerformLayout();
             _root.PerformLayout();
             _durationGrid.PerformLayout();
+            _drinkGrid.PerformLayout();
         }
         finally
         {
@@ -433,6 +475,11 @@ internal sealed class MainForm : Form
             button.Font = nextBody;
         }
 
+        foreach (DarkButton button in _drinkButtons)
+        {
+            button.Font = nextBody;
+        }
+
         _bodyFont?.Dispose();
         _statusFont?.Dispose();
         _bodyFont = nextBody;
@@ -451,16 +498,28 @@ internal sealed class MainForm : Form
 
         int column = buttonText + ScalePx(24);
         int grid = (column * 2) + buttonGap;
+
+        int drinkText = 0;
+        foreach (DarkButton button in _drinkButtons)
+        {
+            drinkText = Math.Max(drinkText, MeasureText(button.Text, button.Font).Width);
+        }
+
+        int drinkColumn = drinkText + ScalePx(18);
+        int drinkGrid = (drinkColumn * _drinkButtons.Count) + (buttonGap * (_drinkButtons.Count - 1));
+
         int radio = Math.Max(MeasureRadio(_keepDisplayOn).Width, MeasureRadio(_allowDisplayOff).Width);
         int check = MeasureCheck(_startWithWindows).Width;
         int hint = Math.Max(
             MeasureLabel(_displayHint, "Display stays on during a session.").Width,
             MeasureLabel(_displayHint, "Display may turn off. The PC stays awake.").Width);
         int status = Math.Max(
-            MeasureLabel(_statusValue, "Keeping this PC awake").Width,
+            MeasureStatusMessages(_statusValue).Width,
             MeasureLabel(_remainingValue, LongestRemainingText()).Width) + ScalePx(20);
 
-        return Math.Max(ScalePx(292), Math.Max(grid, Math.Max(radio, Math.Max(check, Math.Max(hint, status)))));
+        return Math.Max(
+            ScalePx(292),
+            Math.Max(grid, Math.Max(drinkGrid, Math.Max(radio, Math.Max(check, Math.Max(hint, status))))));
     }
 
     private void ApplyDurationButtonMargins(int buttonGap, int buttonHeight)
@@ -478,6 +537,34 @@ internal sealed class MainForm : Form
             _durationButtons[i].Dock = DockStyle.Fill;
             _durationGrid.RowStyles[row] = new RowStyle(SizeType.Absolute, buttonHeight + bottom);
         }
+    }
+
+    private void ApplyDrinkButtonMargins(int buttonGap, int drinkHeight)
+    {
+        int half = buttonGap / 2;
+        int rest = buttonGap - half;
+        int last = _drinkButtons.Count - 1;
+        for (int i = 0; i < _drinkButtons.Count; i++)
+        {
+            int left = i == 0 ? 0 : rest;
+            int right = i == last ? 0 : half;
+            _drinkButtons[i].Margin = new Padding(left, 0, right, 0);
+            _drinkButtons[i].Dock = DockStyle.Fill;
+        }
+
+        _drinkGrid.RowStyles[0] = new RowStyle(SizeType.Absolute, drinkHeight);
+    }
+
+    private static Size MeasureStatusMessages(Label label)
+    {
+        Size max = MeasureLabel(label, "Idle");
+        foreach (string message in StatusMessages.All)
+        {
+            Size measured = MeasureLabel(label, message);
+            max = new Size(Math.Max(max.Width, measured.Width), Math.Max(max.Height, measured.Height));
+        }
+
+        return max;
     }
 
     private void SetRow(int index, int height)
@@ -559,6 +646,22 @@ internal sealed class MainForm : Form
             SetKeepDisplayOn(keepDisplay.Checked);
         };
         menu.Items.Add(keepDisplay);
+
+        var drinkStyleMenu = new ToolStripMenuItem("Drink style");
+        var drinkStyleItems = new List<(DrinkStyle Style, ToolStripMenuItem Item)>();
+        foreach ((DrinkStyle style, _, string menuLabel) in StatusMessages.Styles)
+        {
+            DrinkStyle captured = style;
+            var item = new ToolStripMenuItem(menuLabel)
+            {
+                Checked = _settings.DrinkStyle == style
+            };
+            item.Click += (_, _) => SetDrinkStyle(captured);
+            drinkStyleMenu.DropDownItems.Add(item);
+            drinkStyleItems.Add((style, item));
+        }
+
+        menu.Items.Add(drinkStyleMenu);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("End session", null, (_, _) => _session.Stop());
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
@@ -566,6 +669,11 @@ internal sealed class MainForm : Form
         {
             _syncingUi = true;
             keepDisplay.Checked = _settings.KeepDisplayOn;
+            foreach ((DrinkStyle style, ToolStripMenuItem item) in drinkStyleItems)
+            {
+                item.Checked = _settings.DrinkStyle == style;
+            }
+
             _syncingUi = false;
         };
         return menu;
@@ -612,12 +720,25 @@ internal sealed class MainForm : Form
         {
             _activeDuration = duration;
             _activeCustom = custom;
+            _activeStatusMessage = StatusMessages.PickRandom(_settings.DrinkStyle, _activeStatusMessage);
             _session.Start(duration, _settings.KeepDisplayOn);
         }
         catch (Exception ex)
         {
             ShowError(ex.Message);
         }
+    }
+
+    private void SetDrinkStyle(DrinkStyle style)
+    {
+        _settings.DrinkStyle = style;
+        _settings.Save();
+        if (_session.IsActive)
+        {
+            _activeStatusMessage = StatusMessages.PickRandom(style, _activeStatusMessage);
+        }
+
+        RefreshUi();
     }
 
     private void StartCustomSession()
@@ -709,7 +830,8 @@ internal sealed class MainForm : Form
 
         if (_session.IsActive)
         {
-            _statusValue.Text = "Keeping this PC awake";
+            _activeStatusMessage ??= StatusMessages.PickRandom(_settings.DrinkStyle);
+            _statusValue.Text = _activeStatusMessage;
             _statusValue.ForeColor = Theme.Green;
             _remainingValue.Text = _session.IsIndefinite
                 ? "Until you end the session"
@@ -735,10 +857,19 @@ internal sealed class MainForm : Form
         }
 
         HighlightActiveDuration();
+        HighlightDrinkStyle();
 
         _displayHint.Text = _settings.KeepDisplayOn
             ? "Display stays on during a session."
             : "Display may turn off. The PC stays awake.";
+    }
+
+    private void HighlightDrinkStyle()
+    {
+        foreach (DarkButton button in _drinkButtons)
+        {
+            button.Selected = button.Tag is DrinkStyle style && style == _settings.DrinkStyle;
+        }
     }
 
     private void HighlightActiveDuration()

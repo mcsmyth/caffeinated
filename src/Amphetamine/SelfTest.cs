@@ -94,6 +94,15 @@ internal static class SelfTest
                 DurationPresets.FormatRemaining(new TimeSpan(72, 59, 0)) == "72:59:00",
                 DurationPresets.FormatRemaining(new TimeSpan(72, 59, 0)));
 
+            foreach ((DrinkStyle style, _, _) in StatusMessages.Styles)
+            {
+                string picked = StatusMessages.PickRandom(style);
+                Check(
+                    $"status message pool for {style} returns a valid line",
+                    StatusMessages.ForStyle(style).Contains(picked),
+                    $"unexpected value: {picked}");
+            }
+
             CheckPopupLayout(Check);
         }
         catch (Exception ex)
@@ -187,6 +196,7 @@ internal static class SelfTest
         string prefix = $"{dpi} DPI popup";
         Rectangle status = BoundsOn(form, form.StatusCard);
         Rectangle grid = BoundsOn(form, form.DurationGrid);
+        Rectangle drinkGrid = BoundsOn(form, form.DrinkGrid);
         Rectangle custom = BoundsOn(form, form.CustomButton);
         Rectangle end = BoundsOn(form, form.EndButton);
         Rectangle keep = BoundsOn(form, form.KeepDisplayOn);
@@ -198,17 +208,18 @@ internal static class SelfTest
 
         CheckMargins(check, $"{prefix}: status card", form.ClientSize.Width, status);
         CheckMargins(check, $"{prefix}: duration grid", form.ClientSize.Width, grid);
+        CheckMargins(check, $"{prefix}: drink style grid", form.ClientSize.Width, drinkGrid);
         CheckMargins(check, $"{prefix}: Custom", form.ClientSize.Width, custom);
         CheckMargins(check, $"{prefix}: End session", form.ClientSize.Width, end);
 
         check(
-            $"{prefix}: status, grid, Custom, and End session share the same left edge",
-            Nearly(status.Left, grid.Left) && Nearly(status.Left, custom.Left) && Nearly(status.Left, end.Left),
-            $"status={status.Left} grid={grid.Left} custom={custom.Left} end={end.Left}");
+            $"{prefix}: status, grid, drink style, Custom, and End session share the same left edge",
+            Nearly(status.Left, grid.Left) && Nearly(status.Left, drinkGrid.Left) && Nearly(status.Left, custom.Left) && Nearly(status.Left, end.Left),
+            $"status={status.Left} grid={grid.Left} drink={drinkGrid.Left} custom={custom.Left} end={end.Left}");
         check(
-            $"{prefix}: status, grid, Custom, and End session share the same right edge",
-            Nearly(status.Right, grid.Right) && Nearly(status.Right, custom.Right) && Nearly(status.Right, end.Right),
-            $"status={status.Right} grid={grid.Right} custom={custom.Right} end={end.Right}");
+            $"{prefix}: status, grid, drink style, Custom, and End session share the same right edge",
+            Nearly(status.Right, grid.Right) && Nearly(status.Right, drinkGrid.Right) && Nearly(status.Right, custom.Right) && Nearly(status.Right, end.Right),
+            $"status={status.Right} grid={grid.Right} drink={drinkGrid.Right} custom={custom.Right} end={end.Right}");
 
         var presetButtons = form.DurationButtons.Take(6).Select(button => BoundsOn(form, button)).ToArray();
         int firstWidth = presetButtons[0].Width;
@@ -227,7 +238,7 @@ internal static class SelfTest
             Nearly(custom.Height, firstHeight, 1) && Nearly(end.Height, firstHeight, 1),
             $"button={firstHeight} custom={custom.Height} end={end.Height}");
 
-        Rectangle[] siblings = [status, grid, custom, keep, allow, hint, end, start];
+        Rectangle[] siblings = [status, grid, custom, keep, allow, hint, drinkGrid, end, start];
         check(
             $"{prefix}: sibling controls do not overlap",
             !HasOverlap(siblings),
@@ -244,6 +255,11 @@ internal static class SelfTest
             $"card={status} status={statusValue} remaining={remaining}");
 
         CheckFits(check, $"{prefix}: Idle/status text", form.StatusValue, form.StatusValue.Text);
+        foreach (string message in StatusMessages.All)
+        {
+            CheckFits(check, $"{prefix}: status message '{message}'", form.StatusValue, message);
+        }
+
         CheckFits(check, $"{prefix}: remaining text", form.RemainingValue, "No session running");
         CheckFits(check, $"{prefix}: remaining session text", form.RemainingValue, "Until you end the session");
         CheckFits(check, $"{prefix}: display hint", form.DisplayHint, form.DisplayHint.Text);
@@ -259,6 +275,15 @@ internal static class SelfTest
             check(
                 $"{prefix}: {button.Text} text fits the button width",
                 button.Width >= MeasureText(button.Text, button.Font).Width + 8,
+                $"width={button.Width} text={MeasureText(button.Text, button.Font).Width}");
+        }
+
+        foreach (DarkButton button in form.DrinkButtons)
+        {
+            CheckControlHeight(check, $"{prefix}: drink {button.Text}", button, MeasureText(button.Text, button.Font).Height + 6);
+            check(
+                $"{prefix}: drink {button.Text} text fits the button width",
+                button.Width >= MeasureText(button.Text, button.Font).Width + 6,
                 $"width={button.Width} text={MeasureText(button.Text, button.Font).Width}");
         }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Amphetamine;
 
@@ -6,6 +7,9 @@ internal sealed class AppSettings
 {
     public bool KeepDisplayOn { get; set; } = true;
     public bool StartWithWindows { get; set; }
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public DrinkStyle DrinkStyle { get; set; } = DrinkStyle.Mix;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
