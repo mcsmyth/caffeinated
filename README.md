@@ -79,3 +79,8 @@ The self-test starts indefinite and timed sessions, checks display-on versus dis
 - **Run on Startup** launches the app quietly in the tray.
 - The Windows installer is per-user and does not require administrator rights.
 - Caffeinated asks Windows not to sleep (`SetThreadExecutionState`) and does not change your Windows power plan.
+
+## 🔐 Code Signing
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for details.
+

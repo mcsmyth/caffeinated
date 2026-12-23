@@ -7,13 +7,26 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      signing_policy_slug:
+        description: 'Optional SignPath signing policy slug override (e.g. test-signing or release-signing)'
+        required: false
+        default: ''
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
   build-installer:
     runs-on: windows-latest
+    env:
+      HAS_SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      SIGNPATH_ORG_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG || 'caffeinated' }}
+      SIGNPATH_POLICY: ${{ inputs.signing_policy_slug || vars.SIGNPATH_SIGNING_POLICY_SLUG || (startsWith(github.ref, 'refs/tags/v') && 'release-signing' || 'test-signing') }}
+      SIGNPATH_APP_ARTIFACT_CONFIG: ${{ vars.SIGNPATH_APP_ARTIFACT_CONFIG || 'zip-pe-configuration' }}
+      SIGNPATH_INSTALLER_ARTIFACT_CONFIG: ${{ vars.SIGNPATH_INSTALLER_ARTIFACT_CONFIG || 'zip-pe-configuration' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,9 +53,72 @@ jobs:
         shell: pwsh
         run: dotnet run --project src\Amphetamine\Amphetamine.csproj -- --write-icon src\Amphetamine\app.ico
 
-      - name: Build standalone EXE and Inno Setup installer
+      - name: Publish standalone Caffeinated.exe
         shell: pwsh
-        run: powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
+        run: dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+
+      - name: Upload unsigned Caffeinated.exe for SignPath
+        id: upload-unsigned-app
+        if: env.HAS_SIGNPATH_TOKEN == 'true' && env.SIGNPATH_ORG_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-caffeinated-app
+          path: publish/Caffeinated.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Sign Caffeinated.exe with SignPath.io
+        if: env.HAS_SIGNPATH_TOKEN == 'true' && env.SIGNPATH_ORG_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORG_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: ${{ env.SIGNPATH_APP_ARTIFACT_CONFIG }}
+          github-artifact-id: ${{ steps.upload-unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: publish
+
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+          if (-not $iscc) {
+            throw 'Inno Setup 6 (ISCC.exe) was not found.'
+          }
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $iscc installer\Caffeinated.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload unsigned CaffeinatedSetup.exe for SignPath
+        id: upload-unsigned-installer
+        if: env.HAS_SIGNPATH_TOKEN == 'true' && env.SIGNPATH_ORG_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-caffeinated-installer
+          path: dist/CaffeinatedSetup.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Sign CaffeinatedSetup.exe with SignPath.io
+        if: env.HAS_SIGNPATH_TOKEN == 'true' && env.SIGNPATH_ORG_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORG_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: ${{ env.SIGNPATH_INSTALLER_ARTIFACT_CONFIG }}
+          github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist
 
       - name: Upload CaffeinatedSetup.exe artifact
         uses: actions/upload-artifact@v4
