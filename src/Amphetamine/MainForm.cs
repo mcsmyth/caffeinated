@@ -7,6 +7,7 @@ internal sealed class MainForm : Form
     private readonly NotifyIcon _tray;
     private readonly Icon _idleIcon;
     private readonly Icon _activeIcon;
+    private readonly DarkCaption _caption;
     private readonly TableLayoutPanel _root;
     private readonly Panel _statusCard;
     private readonly TableLayoutPanel _durationGrid;
@@ -50,12 +51,16 @@ internal sealed class MainForm : Form
         Font = new Font("Segoe UI", 9f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
-        FormBorderStyle = FormBorderStyle.FixedToolWindow;
+        FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         MaximizeBox = false;
         MinimizeBox = false;
         TopMost = true;
         Theme.ApplyDarkTitleBar(this);
+        Paint += (_, e) => DrawWindowBorder(e.Graphics);
+
+        _caption = new DarkCaption("Amphetamine");
+        _caption.CloseClicked += (_, _) => Close();
 
         _root = new TableLayoutPanel
         {
@@ -171,6 +176,7 @@ internal sealed class MainForm : Form
         _root.Controls.Add(_endButton, 0, 6);
         _root.Controls.Add(_startWithWindows, 0, 7);
         Controls.Add(_root);
+        Controls.Add(_caption);
 
         _tray = new NotifyIcon
         {
@@ -277,6 +283,12 @@ internal sealed class MainForm : Form
         base.WndProc(ref m);
     }
 
+    private void DrawWindowBorder(Graphics graphics)
+    {
+        using var pen = new Pen(Color.FromArgb(48, 48, 48));
+        graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -362,8 +374,9 @@ internal sealed class MainForm : Form
                 + checkHeight
                 + pad;
 
+            _caption.ApplyDpi(_layoutDpi);
             _root.Padding = new Padding(pad);
-            ClientSize = new Size(clientWidth, clientHeight);
+            ClientSize = new Size(clientWidth, clientHeight + _caption.Height);
             MinimumSize = Size;
             MaximumSize = Size;
 

@@ -2,6 +2,7 @@ namespace Amphetamine;
 
 internal sealed class CustomDurationForm : Form
 {
+    private readonly DarkCaption _caption;
     private readonly TableLayoutPanel _root;
     private readonly Label _hoursLabel;
     private readonly Label _minutesLabel;
@@ -16,7 +17,7 @@ internal sealed class CustomDurationForm : Form
     public CustomDurationForm()
     {
         Text = "Custom duration";
-        FormBorderStyle = FormBorderStyle.FixedToolWindow;
+        FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -27,6 +28,18 @@ internal sealed class CustomDurationForm : Form
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         Theme.ApplyDarkTitleBar(this);
+        Paint += (_, e) =>
+        {
+            using var pen = new Pen(Color.FromArgb(48, 48, 48));
+            e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+        };
+
+        _caption = new DarkCaption("Custom duration");
+        _caption.CloseClicked += (_, _) =>
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        };
 
         _root = new TableLayoutPanel
         {
@@ -98,6 +111,7 @@ internal sealed class CustomDurationForm : Form
         _root.Controls.Add(_start, 0, 2);
         _root.Controls.Add(_cancel, 1, 2);
         Controls.Add(_root);
+        Controls.Add(_caption);
 
         DpiChanged += (_, e) => ApplyLayout(e.DeviceDpiNew, simulateFonts: false);
         if (!IsHandleCreated)
@@ -150,9 +164,10 @@ internal sealed class CustomDurationForm : Form
         _root.RowStyles[1] = new RowStyle(SizeType.Absolute, fieldHeight + gap);
         _root.RowStyles[2] = new RowStyle(SizeType.Absolute, buttonHeight);
 
+        _caption.ApplyDpi(_layoutDpi);
         ClientSize = new Size(
             (pad * 2) + (column * 2) + gap,
-            pad + labelHeight + ScalePx(2) + fieldHeight + gap + buttonHeight + pad);
+            _caption.Height + pad + labelHeight + ScalePx(2) + fieldHeight + gap + buttonHeight + pad);
         MinimumSize = Size;
         MaximumSize = Size;
         PerformLayout();
