@@ -1,5 +1,5 @@
 #define MyAppName "Amphetamine"
-#define MyAppVersion "1.0.5"
+#define MyAppVersion "1.0.6"
 #define MyAppPublisher "Amphetamine"
 #define MyAppExeName "Amphetamine.exe"
 
