@@ -9,10 +9,10 @@ internal static class AppIcons
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(IntPtr hIcon);
 
-    public static Icon Create(bool sessionActive)
+    public static Icon Create(bool sessionActive, DrinkStyle style = DrinkStyle.Coffee)
     {
         int size = Math.Max(32, SystemInformation.SmallIconSize.Width * 2);
-        using Bitmap bitmap = Draw(size, sessionActive);
+        using Bitmap bitmap = Draw(size, sessionActive, style);
         IntPtr handle = bitmap.GetHicon();
         try
         {
@@ -25,34 +25,34 @@ internal static class AppIcons
         }
     }
 
-    public static Icon CreateMultiSize(bool sessionActive)
+    public static Icon CreateMultiSize(bool sessionActive, DrinkStyle style = DrinkStyle.Coffee)
     {
         int[] sizes = [16, 20, 24, 32, 40, 48, 64, 256];
         using var stream = new MemoryStream();
-        WriteIco(stream, sizes, sessionActive, appTile: false);
+        WriteIco(stream, sizes, sessionActive, appTile: false, style);
         stream.Position = 0;
         using var icon = new Icon(stream);
         return (Icon)icon.Clone();
     }
 
-    public static Bitmap Draw(int size, bool sessionActive)
+    public static Bitmap Draw(int size, bool sessionActive, DrinkStyle style = DrinkStyle.Coffee)
     {
-        return Render(size, sessionActive, appTile: false);
+        return Render(size, sessionActive, appTile: false, style);
     }
 
-    public static Bitmap DrawAppTile(int size)
+    public static Bitmap DrawAppTile(int size, DrinkStyle style = DrinkStyle.Coffee)
     {
-        return Render(size, sessionActive: true, appTile: true);
+        return Render(size, sessionActive: true, appTile: true, style);
     }
 
     public static void WriteAppIcon(string path)
     {
         int[] sizes = [16, 24, 32, 48, 64, 128, 256];
         using var stream = File.Create(path);
-        WriteIco(stream, sizes, sessionActive: true, appTile: true);
+        WriteIco(stream, sizes, sessionActive: true, appTile: true, DrinkStyle.Coffee);
     }
 
-    private static Bitmap Render(int size, bool sessionActive, bool appTile)
+    private static Bitmap Render(int size, bool sessionActive, bool appTile, DrinkStyle style)
     {
         int scale = size <= 32 ? 8 : 4;
         int hi = size * scale;
@@ -64,7 +64,7 @@ internal static class AppIcons
             g.CompositingQuality = CompositingQuality.HighQuality;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.Clear(Color.Transparent);
-            DrawArtwork(g, hi, sessionActive, appTile, StrokeWidth(size) * scale);
+            DrawArtwork(g, hi, sessionActive, appTile, StrokeWidth(size) * scale, style);
         }
 
         var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
@@ -79,20 +79,37 @@ internal static class AppIcons
     }
 
     private static readonly Color MugColor = Color.FromArgb(250, 250, 252);
+    private static readonly Color TileFillColor = Color.FromArgb(28, 28, 28);
 
-    private static void DrawArtwork(Graphics g, int size, bool sessionActive, bool appTile, float stroke)
+    private static void DrawArtwork(Graphics g, int size, bool sessionActive, bool appTile, float stroke, DrinkStyle style)
     {
         if (appTile)
         {
             float inset = size * 0.04f;
             float radius = size * 0.22f;
             using GraphicsPath tile = RoundedRect(inset, inset, size - inset * 2f, size - inset * 2f, radius);
-            using var tileBrush = new SolidBrush(Color.FromArgb(28, 28, 28));
+            using var tileBrush = new SolidBrush(TileFillColor);
             g.FillPath(tileBrush, tile);
             using var tilePen = new Pen(Color.FromArgb(54, 54, 54), Math.Max(1f, size * 0.012f));
             g.DrawPath(tilePen, tile);
         }
 
+        switch (style)
+        {
+            case DrinkStyle.EnergyDrink:
+                DrawEnergyCan(g, size, sessionActive, appTile, stroke);
+                break;
+            case DrinkStyle.Tea:
+                DrawTea(g, size, sessionActive, appTile, stroke);
+                break;
+            default:
+                DrawCoffee(g, size, sessionActive, appTile, stroke);
+                break;
+        }
+    }
+
+    private static void DrawCoffee(Graphics g, int size, bool sessionActive, bool appTile, float stroke)
+    {
         MugLayout layout = MeasureMug(size, appTile);
         using GraphicsPath cup = CupPath(layout);
         using GraphicsPath handle = HandlePath(layout, stroke);
@@ -113,6 +130,200 @@ internal static class AppIcons
         g.DrawPath(pen, handle);
         g.DrawPath(pen, cup);
         DrawSaucer(g, layout, pen);
+    }
+
+    private static void DrawEnergyCan(Graphics g, int size, bool sessionActive, bool appTile, float stroke)
+    {
+        float left = appTile ? size * 0.29f : size * 0.22f;
+        float width = appTile ? size * 0.42f : size * 0.56f;
+        float right = left + width;
+        float top = appTile ? size * 0.18f : size * 0.11f;
+        float bottom = appTile ? size * 0.84f : size * 0.90f;
+        float height = bottom - top;
+        float neckY = top + height * 0.13f;
+        float neckInset = width * 0.15f;
+        float bottomR = width * 0.16f;
+
+        using var can = new GraphicsPath();
+        can.AddLine(left + neckInset, top, right - neckInset, top);
+        can.AddLine(right - neckInset, top, right, neckY);
+        can.AddLine(right, neckY, right, bottom - bottomR);
+        can.AddArc(right - bottomR * 2f, bottom - bottomR * 2f, bottomR * 2f, bottomR * 2f, 0, 90);
+        can.AddLine(right - bottomR, bottom, left + bottomR, bottom);
+        can.AddArc(left, bottom - bottomR * 2f, bottomR * 2f, bottomR * 2f, 90, 90);
+        can.AddLine(left, bottom - bottomR, left, neckY);
+        can.AddLine(left, neckY, left + neckInset, top);
+        can.CloseFigure();
+
+        using var pen = new Pen(MugColor, stroke)
+        {
+            LineJoin = LineJoin.Round,
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round
+        };
+
+        if (sessionActive)
+        {
+            using var fill = new SolidBrush(MugColor);
+            g.FillPath(fill, can);
+            g.DrawPath(pen, can);
+
+            // Punch a crisp lightning bolt through the filled can.
+            using GraphicsPath bolt = LightningBoltPath(left, neckY, width, bottom - neckY);
+            DrawCutoutPath(g, bolt, appTile);
+        }
+        else
+        {
+            g.DrawPath(pen, can);
+            // Subtle top shoulder rim line on the empty can.
+            g.DrawLine(pen, left + stroke * 0.4f, neckY, right - stroke * 0.4f, neckY);
+        }
+
+        // Small pull-tab accent on top rim.
+        float tabLeft = left + width * 0.34f;
+        float tabRight = left + width * 0.66f;
+        float tabY = top - stroke * 0.75f;
+        g.DrawLine(pen, tabLeft, tabY, tabRight, tabY);
+    }
+
+    private static GraphicsPath LightningBoltPath(float bodyLeft, float bodyTop, float bodyWidth, float bodyHeight)
+    {
+        float cx = bodyLeft + bodyWidth * 0.50f;
+        float cy = bodyTop + bodyHeight * 0.50f;
+        float w = bodyWidth * 0.48f;
+        float h = bodyHeight * 0.68f;
+
+        PointF[] pts =
+        [
+            new(cx + w * 0.14f, cy - h * 0.50f),
+            new(cx - w * 0.48f, cy + h * 0.06f),
+            new(cx - w * 0.04f, cy + h * 0.06f),
+            new(cx - w * 0.16f, cy + h * 0.50f),
+            new(cx + w * 0.48f, cy - h * 0.08f),
+            new(cx + w * 0.04f, cy - h * 0.08f)
+        ];
+
+        var path = new GraphicsPath();
+        path.AddPolygon(pts);
+        return path;
+    }
+
+    private static void DrawTea(Graphics g, int size, bool sessionActive, bool appTile, float stroke)
+    {
+        MugLayout layout = MeasureTeaCup(size, appTile);
+        using GraphicsPath cup = CupPath(layout);
+        using GraphicsPath handle = HandlePath(layout, stroke);
+
+        using var pen = new Pen(MugColor, stroke)
+        {
+            LineJoin = LineJoin.Round,
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round
+        };
+
+        float stringX = layout.Left + layout.Width * 0.34f;
+        float stringTop = layout.Top;
+        float tagSize = layout.Width * 0.30f;
+        float tagX = stringX - tagSize / 2f;
+        float tagY = layout.Top + layout.Height * 0.34f;
+
+        if (sessionActive)
+        {
+            using var fill = new SolidBrush(MugColor);
+            g.FillPath(fill, cup);
+            DrawSteam(g, layout, stroke);
+            g.DrawPath(pen, handle);
+            g.DrawPath(pen, cup);
+            DrawSaucer(g, layout, pen);
+
+            // Cut out the tea bag string and tag so Tea stays visually distinct when filled.
+            float cutStroke = Math.Max(stroke * 0.85f, size * 0.045f);
+            using var tag = RoundedRect(tagX, tagY, tagSize, tagSize, tagSize * 0.22f);
+            DrawCutoutLine(g, stringX, stringTop - stroke * 0.3f, stringX, tagY, cutStroke, appTile);
+            DrawCutoutPath(g, tag, appTile);
+        }
+        else
+        {
+            g.DrawPath(pen, handle);
+            g.DrawPath(pen, cup);
+            DrawSaucer(g, layout, pen);
+
+            using var tagPen = new Pen(MugColor, Math.Max(stroke * 0.78f, 1f))
+            {
+                LineJoin = LineJoin.Round,
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            g.DrawLine(tagPen, stringX, stringTop, stringX, tagY);
+            using var tag = RoundedRect(tagX, tagY, tagSize, tagSize, tagSize * 0.22f);
+            g.DrawPath(tagPen, tag);
+        }
+    }
+
+    private static MugLayout MeasureTeaCup(int size, bool appTile)
+    {
+        float pad = appTile ? size * 0.19f : size * 0.05f;
+        float top = appTile ? size * 0.33f : size * 0.26f;
+        float width = size * (appTile ? 0.44f : 0.60f);
+        float height = size * (appTile ? 0.38f : 0.48f);
+        float bottomRadius = size * (size <= 24 ? 0.21f : 0.19f);
+        float taper = size * (size <= 24 ? 0.075f : 0.065f);
+        return new MugLayout(
+            pad,
+            top,
+            width,
+            height,
+            Math.Max(size * 0.012f, 1.2f),
+            bottomRadius,
+            taper,
+            size);
+    }
+
+    private static void DrawCutoutPath(Graphics g, GraphicsPath path, bool appTile)
+    {
+        CompositingMode prev = g.CompositingMode;
+        try
+        {
+            if (appTile)
+            {
+                using var brush = new SolidBrush(TileFillColor);
+                g.FillPath(brush, path);
+            }
+            else
+            {
+                g.CompositingMode = CompositingMode.SourceCopy;
+                using var brush = new SolidBrush(Color.Transparent);
+                g.FillPath(brush, path);
+            }
+        }
+        finally
+        {
+            g.CompositingMode = prev;
+        }
+    }
+
+    private static void DrawCutoutLine(Graphics g, float x1, float y1, float x2, float y2, float width, bool appTile)
+    {
+        CompositingMode prev = g.CompositingMode;
+        try
+        {
+            Color color = appTile ? TileFillColor : Color.Transparent;
+            if (!appTile)
+            {
+                g.CompositingMode = CompositingMode.SourceCopy;
+            }
+
+            using var pen = new Pen(color, width)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            g.DrawLine(pen, x1, y1, x2, y2);
+        }
+        finally
+        {
+            g.CompositingMode = prev;
+        }
     }
 
     private static MugLayout MeasureMug(int size, bool appTile)
@@ -241,12 +452,12 @@ internal static class AppIcons
         return path;
     }
 
-    private static void WriteIco(Stream stream, int[] sizes, bool sessionActive, bool appTile)
+    private static void WriteIco(Stream stream, int[] sizes, bool sessionActive, bool appTile, DrinkStyle style)
     {
         var images = new List<byte[]>();
         foreach (int size in sizes)
         {
-            using Bitmap bitmap = appTile ? DrawAppTile(size) : Draw(size, sessionActive);
+            using Bitmap bitmap = appTile ? DrawAppTile(size, style) : Draw(size, sessionActive, style);
             using var png = new MemoryStream();
             bitmap.Save(png, ImageFormat.Png);
             images.Add(png.ToArray());

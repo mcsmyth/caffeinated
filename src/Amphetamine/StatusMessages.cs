@@ -55,9 +55,37 @@ internal static class StatusMessages
         _ => All
     };
 
-    public static string PickRandom(DrinkStyle style, string? previous = null)
+    public static (string Message, DrinkStyle Category) PickRandomWithCategory(DrinkStyle style, string? previous = null)
     {
-        IReadOnlyList<string> pool = ForStyle(style);
+        if (style != DrinkStyle.Mix)
+        {
+            return (PickFromPool(ForStyle(style), previous), style);
+        }
+
+        (string Message, DrinkStyle Category)[] mixed =
+        [
+            .. Coffee.Select(m => (m, DrinkStyle.Coffee)),
+            .. EnergyDrink.Select(m => (m, DrinkStyle.EnergyDrink)),
+            .. Tea.Select(m => (m, DrinkStyle.Tea))
+        ];
+
+        (string Message, DrinkStyle Category) chosen;
+        int attempts = 0;
+        do
+        {
+            chosen = mixed[Random.Shared.Next(mixed.Length)];
+            attempts++;
+        }
+        while (previous is not null && string.Equals(chosen.Message, previous, StringComparison.Ordinal) && attempts < 8);
+
+        return chosen;
+    }
+
+    public static string PickRandom(DrinkStyle style, string? previous = null) =>
+        PickRandomWithCategory(style, previous).Message;
+
+    private static string PickFromPool(IReadOnlyList<string> pool, string? previous)
+    {
         if (pool.Count == 1)
         {
             return pool[0];

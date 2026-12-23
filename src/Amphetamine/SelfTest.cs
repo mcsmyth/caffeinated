@@ -96,11 +96,21 @@ internal static class SelfTest
 
             foreach ((DrinkStyle style, _, _) in StatusMessages.Styles)
             {
-                string picked = StatusMessages.PickRandom(style);
+                (string picked, DrinkStyle category) = StatusMessages.PickRandomWithCategory(style);
                 Check(
                     $"status message pool for {style} returns a valid line",
-                    StatusMessages.ForStyle(style).Contains(picked),
-                    $"unexpected value: {picked}");
+                    StatusMessages.ForStyle(style).Contains(picked) && category != DrinkStyle.Mix,
+                    $"unexpected value: {picked} ({category})");
+            }
+
+            foreach (DrinkStyle style in new[] { DrinkStyle.Coffee, DrinkStyle.EnergyDrink, DrinkStyle.Tea })
+            {
+                using Icon idle = AppIcons.CreateMultiSize(sessionActive: false, style);
+                using Icon active = AppIcons.CreateMultiSize(sessionActive: true, style);
+                Check(
+                    $"tray icons render for {style}",
+                    idle.Width > 0 && active.Width > 0,
+                    $"idle={idle.Width} active={active.Width}");
             }
 
             CheckPopupLayout(Check);

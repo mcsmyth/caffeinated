@@ -9,7 +9,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>Caffeinated</AssemblyName>
     <RootNamespace>Amphetamine</RootNamespace>
-    <Version>1.0.8</Version>
+    <Version>1.0.9</Version>
     <Product>Caffeinated</Product>
     <Description>Keep this PC awake</Description>
     <Company>Caffeinated</Company>

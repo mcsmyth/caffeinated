@@ -5,8 +5,7 @@ internal sealed class MainForm : Form
     private readonly KeepAwakeSession _session = new();
     private readonly AppSettings _settings;
     private readonly NotifyIcon _tray;
-    private readonly Icon _idleIcon;
-    private readonly Icon _activeIcon;
+    private readonly Dictionary<(DrinkStyle Style, bool Active), Icon> _icons = [];
     private readonly DarkCaption _caption;
     private readonly TableLayoutPanel _root;
     private readonly Panel _statusCard;
@@ -32,6 +31,7 @@ internal sealed class MainForm : Form
     private TimeSpan? _activeDuration;
     private bool _activeCustom;
     private string? _activeStatusMessage;
+    private DrinkStyle _activeIconStyle = DrinkStyle.Coffee;
     private Font? _bodyFont;
     private Font? _statusFont;
     private int _fontDpi;
@@ -48,11 +48,14 @@ internal sealed class MainForm : Form
         _settings = AppSettings.Load();
         _settings.StartWithWindows = StartupRegistration.IsEnabled();
 
-        _idleIcon = AppIcons.CreateMultiSize(sessionActive: false);
-        _activeIcon = AppIcons.CreateMultiSize(sessionActive: true);
+        foreach (DrinkStyle style in new[] { DrinkStyle.Coffee, DrinkStyle.EnergyDrink, DrinkStyle.Tea })
+        {
+            _icons[(style, false)] = AppIcons.CreateMultiSize(sessionActive: false, style);
+            _icons[(style, true)] = AppIcons.CreateMultiSize(sessionActive: true, style);
+        }
 
         Text = "Caffeinated";
-        Icon = _idleIcon;
+        Icon = GetIcon(_settings.DrinkStyle, active: false);
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Theme.Window;
@@ -216,7 +219,7 @@ internal sealed class MainForm : Form
 
         _tray = new NotifyIcon
         {
-            Icon = _idleIcon,
+            Icon = GetIcon(_settings.DrinkStyle, active: false),
             Text = "Caffeinated — idle",
             Visible = _enableTray,
             ContextMenuStrip = BuildTrayMenu()
@@ -334,8 +337,12 @@ internal sealed class MainForm : Form
             _session.Dispose();
             _tray.Visible = false;
             _tray.Dispose();
-            _idleIcon.Dispose();
-            _activeIcon.Dispose();
+            foreach (Icon icon in _icons.Values)
+            {
+                icon.Dispose();
+            }
+
+            _icons.Clear();
             _bodyFont?.Dispose();
             _bodyFont = null;
             _statusFont?.Dispose();
@@ -720,7 +727,7 @@ internal sealed class MainForm : Form
         {
             _activeDuration = duration;
             _activeCustom = custom;
-            _activeStatusMessage = StatusMessages.PickRandom(_settings.DrinkStyle, _activeStatusMessage);
+            (_activeStatusMessage, _activeIconStyle) = StatusMessages.PickRandomWithCategory(_settings.DrinkStyle, _activeStatusMessage);
             _session.Start(duration, _settings.KeepDisplayOn);
         }
         catch (Exception ex)
@@ -735,7 +742,7 @@ internal sealed class MainForm : Form
         _settings.Save();
         if (_session.IsActive)
         {
-            _activeStatusMessage = StatusMessages.PickRandom(style, _activeStatusMessage);
+            (_activeStatusMessage, _activeIconStyle) = StatusMessages.PickRandomWithCategory(style, _activeStatusMessage);
         }
 
         RefreshUi();
@@ -830,29 +837,35 @@ internal sealed class MainForm : Form
 
         if (_session.IsActive)
         {
-            _activeStatusMessage ??= StatusMessages.PickRandom(_settings.DrinkStyle);
+            if (_activeStatusMessage is null)
+            {
+                (_activeStatusMessage, _activeIconStyle) = StatusMessages.PickRandomWithCategory(_settings.DrinkStyle);
+            }
+
+            Icon activeIcon = GetIcon(_activeIconStyle, active: true);
             _statusValue.Text = _activeStatusMessage;
             _statusValue.ForeColor = Theme.Green;
             _remainingValue.Text = _session.IsIndefinite
                 ? "Until you end the session"
                 : $"{DurationPresets.FormatRemaining(_session.Remaining ?? TimeSpan.Zero)} remaining";
             _endButton.Enabled = true;
-            Icon = _activeIcon;
-            _tray.Icon = _activeIcon;
+            Icon = activeIcon;
+            _tray.Icon = activeIcon;
             _tray.Text = _session.IsIndefinite
                 ? "Caffeinated — awake"
                 : $"Caffeinated — {DurationPresets.FormatRemaining(_session.Remaining ?? TimeSpan.Zero)} left";
         }
         else
         {
+            Icon idleIcon = GetIcon(_settings.DrinkStyle, active: false);
             _activeDuration = null;
             _activeCustom = false;
             _statusValue.Text = "Idle";
             _statusValue.ForeColor = Theme.Text;
             _remainingValue.Text = "No session running";
             _endButton.Enabled = false;
-            Icon = _idleIcon;
-            _tray.Icon = _idleIcon;
+            Icon = idleIcon;
+            _tray.Icon = idleIcon;
             _tray.Text = "Caffeinated — idle";
         }
 
@@ -862,6 +875,12 @@ internal sealed class MainForm : Form
         _displayHint.Text = _settings.KeepDisplayOn
             ? "Display stays on during a session."
             : "Display may turn off. The PC stays awake.";
+    }
+
+    private Icon GetIcon(DrinkStyle style, bool active)
+    {
+        DrinkStyle resolved = style == DrinkStyle.Mix ? DrinkStyle.Coffee : style;
+        return _icons[(resolved, active)];
     }
 
     private void HighlightDrinkStyle()
