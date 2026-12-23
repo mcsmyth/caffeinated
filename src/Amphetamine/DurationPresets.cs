@@ -14,11 +14,17 @@ internal static class DurationPresets
 
     public static string FormatRemaining(TimeSpan remaining)
     {
-        if (remaining.TotalHours >= 1)
+        if (remaining < TimeSpan.Zero)
         {
-            return remaining.ToString(@"h\:mm\:ss");
+            remaining = TimeSpan.Zero;
         }
 
-        return remaining.ToString(@"mm\:ss");
+        if (remaining.TotalHours >= 1)
+        {
+            int totalHours = (int)remaining.TotalHours;
+            return $"{totalHours}:{remaining.Minutes:D2}:{remaining.Seconds:D2}";
+        }
+
+        return $"{remaining.Minutes:D2}:{remaining.Seconds:D2}";
     }
 }

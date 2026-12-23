@@ -10,6 +10,9 @@ internal sealed class CustomDurationForm : Form
     private readonly NumericUpDown _minutes;
     private readonly DarkButton _start;
     private readonly DarkButton _cancel;
+    private Font? _bodyFont;
+    private int _fontDpi;
+    private bool _fontsSimulated;
     private int _layoutDpi = 96;
 
     public TimeSpan Duration { get; private set; }
@@ -24,7 +27,6 @@ internal sealed class CustomDurationForm : Form
         ShowInTaskbar = false;
         TopMost = true;
         AutoScaleMode = AutoScaleMode.None;
-        Font = new Font("Segoe UI", 9f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         Theme.ApplyDarkTitleBar(this);
@@ -132,17 +134,30 @@ internal sealed class CustomDurationForm : Form
         ApplyLayout(dpi, simulateFonts: dpi != DeviceDpi);
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _bodyFont?.Dispose();
+            _bodyFont = null;
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void ApplyLayout(int dpi, bool simulateFonts)
     {
         _layoutDpi = Math.Max(96, dpi);
-        if (simulateFonts)
+        if (_bodyFont is null || _fontDpi != _layoutDpi || _fontsSimulated != simulateFonts)
         {
-            float scale = _layoutDpi / 96f;
-            Font = new Font("Segoe UI", Math.Max(1f, 12f * scale), FontStyle.Regular, GraphicsUnit.Pixel);
-        }
-        else
-        {
-            Font = new Font("Segoe UI", 9f);
+            Font nextFont = simulateFonts
+                ? new Font("Segoe UI", Math.Max(1f, 12f * (_layoutDpi / 96f)), FontStyle.Regular, GraphicsUnit.Pixel)
+                : new Font("Segoe UI", 9f);
+            Font = nextFont;
+            _bodyFont?.Dispose();
+            _bodyFont = nextFont;
+            _fontDpi = _layoutDpi;
+            _fontsSimulated = simulateFonts;
         }
 
         int pad = ScalePx(10);

@@ -81,6 +81,19 @@ internal static class SelfTest
                 StartupRegistration.SetEnabled(originalStartup);
             }
 
+            Check(
+                "format remaining handles sub-hour durations",
+                DurationPresets.FormatRemaining(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(9)) == "05:09",
+                DurationPresets.FormatRemaining(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(9)));
+            Check(
+                "format remaining handles 24+ hour durations without wrapping",
+                DurationPresets.FormatRemaining(new TimeSpan(25, 3, 4)) == "25:03:04",
+                DurationPresets.FormatRemaining(new TimeSpan(25, 3, 4)));
+            Check(
+                "format remaining handles max custom duration",
+                DurationPresets.FormatRemaining(new TimeSpan(72, 59, 0)) == "72:59:00",
+                DurationPresets.FormatRemaining(new TimeSpan(72, 59, 0)));
+
             CheckPopupLayout(Check);
         }
         catch (Exception ex)

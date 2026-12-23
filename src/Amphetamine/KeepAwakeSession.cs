@@ -3,7 +3,7 @@ namespace Amphetamine;
 internal sealed class KeepAwakeSession : IDisposable
 {
     private readonly System.Windows.Forms.Timer _timer;
-    private DateTime? _endsAtUtc;
+    private long? _endsAtTickMs;
     private bool _keepDisplayOn;
     private bool _active;
     private int _reassertTicks;
@@ -18,21 +18,21 @@ internal sealed class KeepAwakeSession : IDisposable
     public event EventHandler<SessionEndedEventArgs>? Ended;
 
     public bool IsActive => _active;
-    public bool IsIndefinite => _active && _endsAtUtc is null;
+    public bool IsIndefinite => _active && _endsAtTickMs is null;
     public bool KeepDisplayOn => _keepDisplayOn;
-    public DateTime? EndsAtUtc => _endsAtUtc;
+    public DateTime? EndsAtUtc => Remaining is { } left ? DateTime.UtcNow.Add(left) : null;
 
     public TimeSpan? Remaining
     {
         get
         {
-            if (!_active || _endsAtUtc is null)
+            if (!_active || _endsAtTickMs is null)
             {
                 return null;
             }
 
-            TimeSpan left = _endsAtUtc.Value - DateTime.UtcNow;
-            return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+            long leftMs = _endsAtTickMs.Value - Environment.TickCount64;
+            return leftMs <= 0 ? TimeSpan.Zero : TimeSpan.FromMilliseconds(leftMs);
         }
     }
 
@@ -44,7 +44,9 @@ internal sealed class KeepAwakeSession : IDisposable
         }
 
         _keepDisplayOn = keepDisplayOn;
-        _endsAtUtc = duration is null ? null : DateTime.UtcNow.Add(duration.Value);
+        _endsAtTickMs = duration is null
+            ? null
+            : Environment.TickCount64 + (long)Math.Ceiling(duration.Value.TotalMilliseconds);
         _active = true;
         _reassertTicks = 0;
         ApplyPowerRequest();
@@ -92,7 +94,7 @@ internal sealed class KeepAwakeSession : IDisposable
             return;
         }
 
-        if (_endsAtUtc is not null && DateTime.UtcNow >= _endsAtUtc.Value)
+        if (_endsAtTickMs is not null && Environment.TickCount64 >= _endsAtTickMs.Value)
         {
             EndSession(timedOut: true);
             return;
@@ -112,7 +114,7 @@ internal sealed class KeepAwakeSession : IDisposable
     {
         _timer.Stop();
         _active = false;
-        _endsAtUtc = null;
+        _endsAtTickMs = null;
         PowerApi.AllowSleep();
         Changed?.Invoke(this, EventArgs.Empty);
         Ended?.Invoke(this, new SessionEndedEventArgs(timedOut));

@@ -29,6 +29,10 @@ internal sealed class MainForm : Form
     private DateTime _hiddenAtUtc;
     private TimeSpan? _activeDuration;
     private bool _activeCustom;
+    private Font? _bodyFont;
+    private Font? _statusFont;
+    private int _fontDpi;
+    private bool _fontsSimulated;
     private int _layoutDpi = 96;
 
     public MainForm() : this(enableTray: true)
@@ -48,7 +52,6 @@ internal sealed class MainForm : Form
         Icon = _idleIcon;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
-        Font = new Font("Segoe UI", 9f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
         FormBorderStyle = FormBorderStyle.None;
@@ -86,7 +89,6 @@ internal sealed class MainForm : Form
         _statusValue = new Label
         {
             Text = "Idle",
-            Font = new Font("Segoe UI Semibold", 10f),
             ForeColor = Theme.Text,
             BackColor = Theme.Panel,
             AutoSize = false,
@@ -298,6 +300,10 @@ internal sealed class MainForm : Form
             _tray.Dispose();
             _idleIcon.Dispose();
             _activeIcon.Dispose();
+            _bodyFont?.Dispose();
+            _bodyFont = null;
+            _statusFont?.Dispose();
+            _statusFont = null;
         }
 
         base.Dispose(disposing);
@@ -394,27 +400,45 @@ internal sealed class MainForm : Form
 
     private void ApplyFonts(bool simulateFonts)
     {
-        if (!simulateFonts)
+        if (_bodyFont is not null && _statusFont is not null && _fontDpi == _layoutDpi && _fontsSimulated == simulateFonts)
         {
-            Font = new Font("Segoe UI", 9f);
-            _statusValue.Font = new Font("Segoe UI Semibold", 10f);
             return;
         }
 
-        float scale = _layoutDpi / 96f;
-        Font = PixelFont("Segoe UI", 12f * scale, FontStyle.Regular);
-        _statusValue.Font = PixelFont("Segoe UI Semibold", 13.333f * scale, FontStyle.Regular);
-        _remainingValue.Font = Font;
-        _displayHint.Font = Font;
-        _keepDisplayOn.Font = Font;
-        _allowDisplayOff.Font = Font;
-        _startWithWindows.Font = Font;
-        _endButton.Font = Font;
-        _customButton.Font = Font;
+        Font nextBody;
+        Font nextStatus;
+        if (!simulateFonts)
+        {
+            nextBody = new Font("Segoe UI", 9f);
+            nextStatus = new Font("Segoe UI Semibold", 10f);
+        }
+        else
+        {
+            float scale = _layoutDpi / 96f;
+            nextBody = PixelFont("Segoe UI", 12f * scale, FontStyle.Regular);
+            nextStatus = PixelFont("Segoe UI Semibold", 13.333f * scale, FontStyle.Regular);
+        }
+
+        Font = nextBody;
+        _statusValue.Font = nextStatus;
+        _remainingValue.Font = nextBody;
+        _displayHint.Font = nextBody;
+        _keepDisplayOn.Font = nextBody;
+        _allowDisplayOff.Font = nextBody;
+        _startWithWindows.Font = nextBody;
+        _endButton.Font = nextBody;
+        _customButton.Font = nextBody;
         foreach (DarkButton button in _durationButtons)
         {
-            button.Font = Font;
+            button.Font = nextBody;
         }
+
+        _bodyFont?.Dispose();
+        _statusFont?.Dispose();
+        _bodyFont = nextBody;
+        _statusFont = nextStatus;
+        _fontDpi = _layoutDpi;
+        _fontsSimulated = simulateFonts;
     }
 
     private int MeasureContentWidth(int buttonGap)
@@ -640,6 +664,11 @@ internal sealed class MainForm : Form
 
     private void OnStartWithWindowsChanged(object? sender, EventArgs e)
     {
+        if (_syncingUi)
+        {
+            return;
+        }
+
         try
         {
             StartupRegistration.SetEnabled(_startWithWindows.Checked);

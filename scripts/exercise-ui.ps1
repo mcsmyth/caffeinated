@@ -63,7 +63,7 @@ function Save-Shot([string]$path) {
     $g.Dispose(); $bmp.Dispose()
 }
 
-$media = 'C:\cursor\stores\bc-69fcd00d-2674-47c3-a84b-2437409686a3\media'
+$media = Join-Path $env:TEMP 'Caffeinated\media'
 New-Item -ItemType Directory -Force -Path $media | Out-Null
 $results = @()
 
@@ -76,19 +76,19 @@ $win = Get-AmphetamineWindow
 $status = Get-LabelText $win 'Keeping this PC awake'
 $remain = Get-LabelText $win 'Until you end the session'
 $results += "INDEFINITE status=$status remain=$remain"
-Save-Shot (Join-Path $media 'amphetamine-indefinite.png')
+Save-Shot (Join-Path $media 'caffeinated-indefinite.png')
 
 Select-Named $win 'Allow the display to turn off'
 Start-Sleep -Milliseconds 400
 $win = Get-AmphetamineWindow
-$hint = Get-LabelText $win 'display may turn off'
+$hint = Get-LabelText $win 'Display may turn off'
 $results += "DISPLAY_MAY_SLEEP hint=$hint"
-Save-Shot (Join-Path $media 'amphetamine-display-may-sleep.png')
+Save-Shot (Join-Path $media 'caffeinated-display-may-sleep.png')
 
 Select-Named $win 'Keep the display on'
 Start-Sleep -Milliseconds 400
 $win = Get-AmphetamineWindow
-$hint = Get-LabelText $win 'display stays on'
+$hint = Get-LabelText $win 'Display stays on'
 $results += "DISPLAY_ON hint=$hint"
 
 Invoke-Named $win 'End session'
@@ -96,7 +96,7 @@ Start-Sleep -Milliseconds 500
 $win = Get-AmphetamineWindow
 $idle = Get-LabelText $win 'No session running'
 $results += "STOP_INDEFINITE idle=$idle"
-Save-Shot (Join-Path $media 'amphetamine-stopped.png')
+Save-Shot (Join-Path $media 'caffeinated-stopped.png')
 
 Invoke-Named $win '15 minutes'
 Start-Sleep -Milliseconds 600
@@ -104,7 +104,7 @@ $win = Get-AmphetamineWindow
 $status = Get-LabelText $win 'Keeping this PC awake'
 $remain = Get-LabelText $win 'remaining'
 $results += "TIMED status=$status remain=$remain"
-Save-Shot (Join-Path $media 'amphetamine-timed.png')
+Save-Shot (Join-Path $media 'caffeinated-timed.png')
 
 Invoke-Named $win 'End session'
 Start-Sleep -Milliseconds 500
@@ -113,4 +113,4 @@ $idle = Get-LabelText $win 'No session running'
 $results += "STOP_TIMED idle=$idle"
 
 $results | ForEach-Object { Write-Host $_ }
-$results | Set-Content (Join-Path $env:TEMP 'Amphetamine\ui-exercise.log')
+$results | Set-Content (Join-Path $env:TEMP 'Caffeinated\ui-exercise.log')

@@ -6,6 +6,7 @@ internal sealed class DarkCaption : Panel
 {
     private readonly Label _title;
     private readonly DarkCloseButton _close;
+    private Font? _titleFont;
     private int _dpi = 96;
 
     public DarkCaption(string title)
@@ -42,12 +43,32 @@ internal sealed class DarkCaption : Panel
 
     public void ApplyDpi(int dpi)
     {
-        _dpi = Math.Max(96, dpi);
+        int nextDpi = Math.Max(96, dpi);
+        bool dpiChanged = _titleFont is null || nextDpi != _dpi;
+        _dpi = nextDpi;
         Height = ScalePx(32);
         _close.Width = ScalePx(40);
         _title.Padding = new Padding(ScalePx(10), 0, 0, 0);
-        _title.Font = new Font("Segoe UI", Math.Max(1f, 12f * (_dpi / 96f)), FontStyle.Regular, GraphicsUnit.Pixel);
+        if (dpiChanged)
+        {
+            var nextFont = new Font("Segoe UI", Math.Max(1f, 12f * (_dpi / 96f)), FontStyle.Regular, GraphicsUnit.Pixel);
+            _title.Font = nextFont;
+            _titleFont?.Dispose();
+            _titleFont = nextFont;
+        }
+
         _close.ApplyDpi(_dpi);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _titleFont?.Dispose();
+            _titleFont = null;
+        }
+
+        base.Dispose(disposing);
     }
 
     private int ScalePx(int logical) => Math.Max(1, (int)Math.Round(logical * (_dpi / 96f)));

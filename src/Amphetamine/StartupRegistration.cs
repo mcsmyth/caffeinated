@@ -24,7 +24,7 @@ internal static class StartupRegistration
         {
             string exe = Environment.ProcessPath
                 ?? throw new InvalidOperationException("Could not resolve the Caffeinated executable path.");
-            key.SetValue(ValueName, $"\"{exe}\" --tray");
+            key.SetValue(ValueName, $"\"{exe}\"");
             key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
         }
         else

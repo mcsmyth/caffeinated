@@ -6,7 +6,6 @@ internal sealed class AppSettings
 {
     public bool KeepDisplayOn { get; set; } = true;
     public bool StartWithWindows { get; set; }
-    public bool MinimizeToTray { get; set; } = true;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
