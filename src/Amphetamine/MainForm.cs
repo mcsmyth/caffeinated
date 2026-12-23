@@ -31,90 +31,81 @@ internal sealed class MainForm : Form
         Text = "Amphetamine";
         Icon = _idleIcon;
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(420, 620);
-        ClientSize = new Size(420, 620);
-        Font = new Font("Segoe UI", 9.75f);
+        ClientSize = new Size(292, 282);
+        Font = new Font("Segoe UI", 8.25f);
         BackColor = Color.FromArgb(243, 243, 243);
-        FormBorderStyle = FormBorderStyle.FixedSingle;
+        FormBorderStyle = FormBorderStyle.FixedToolWindow;
+        ShowInTaskbar = true;
         MaximizeBox = false;
+        MinimizeBox = false;
 
-        var title = new Label
-        {
-            Text = "Amphetamine",
-            Font = new Font("Segoe UI Semibold", 20f),
-            AutoSize = true,
-            Left = 28,
-            Top = 22
-        };
-        var subtitle = new Label
-        {
-            Text = "Keep this PC awake",
-            ForeColor = Color.FromArgb(92, 92, 92),
-            AutoSize = true,
-            Left = 30,
-            Top = 60
-        };
+        const int pad = 8;
+        const int contentWidth = 276;
+        const int buttonWidth = 136;
+        const int buttonHeight = 24;
+        const int buttonGap = 4;
 
-        var statusCard = MakeCard(28, 98, 364, 108);
-        var statusCaption = new Label
-        {
-            Text = "SESSION",
-            Font = new Font("Segoe UI", 8.25f, FontStyle.Bold),
-            ForeColor = Color.FromArgb(110, 110, 110),
-            AutoSize = true,
-            Left = 16,
-            Top = 12
-        };
+        var statusCard = MakeCard(pad, pad, contentWidth, 40);
         _statusValue = new Label
         {
             Text = "Idle",
-            Font = new Font("Segoe UI Semibold", 16f),
+            Font = new Font("Segoe UI Semibold", 9.75f),
             AutoSize = true,
-            Left = 16,
-            Top = 32
+            Left = 8,
+            Top = 3
         };
         _remainingValue = new Label
         {
             Text = "No session running",
             ForeColor = Color.FromArgb(92, 92, 92),
             AutoSize = true,
-            Left = 16,
-            Top = 68
+            Left = 8,
+            Top = 21
         };
-        statusCard.Controls.AddRange([statusCaption, _statusValue, _remainingValue]);
+        statusCard.Controls.AddRange([_statusValue, _remainingValue]);
 
-        var durationCaption = MakeSectionLabel("Start a session", 28, 222);
-        int buttonTop = 248;
+        int buttonTop = 54;
         int index = 0;
         foreach ((string label, TimeSpan? duration) in DurationPresets.All)
         {
             int col = index % 2;
             int row = index / 2;
-            var button = MakeDurationButton(label, 28 + col * 186, buttonTop + row * 44, duration);
+            var button = MakeDurationButton(
+                label,
+                pad + col * (buttonWidth + buttonGap),
+                buttonTop + row * (buttonHeight + buttonGap),
+                buttonWidth,
+                buttonHeight,
+                duration);
             _durationButtons.Add(button);
             Controls.Add(button);
             index++;
         }
 
-        var custom = MakeDurationButton("Custom…", 28, buttonTop + 3 * 44, duration: null, custom: true);
-        custom.Width = 364;
+        var custom = MakeDurationButton(
+            "Custom…",
+            pad,
+            buttonTop + 3 * (buttonHeight + buttonGap),
+            contentWidth,
+            buttonHeight,
+            duration: null,
+            custom: true);
         _durationButtons.Add(custom);
         Controls.Add(custom);
 
-        var displayCaption = MakeSectionLabel("Display", 28, 430);
         _keepDisplayOn = new RadioButton
         {
             Text = "Keep the display on",
-            Left = 32,
-            Top = 456,
+            Left = pad,
+            Top = 168,
             AutoSize = true,
             Checked = _settings.KeepDisplayOn
         };
         _allowDisplayOff = new RadioButton
         {
             Text = "Allow the display to turn off",
-            Left = 32,
-            Top = 482,
+            Left = pad,
+            Top = 186,
             AutoSize = true,
             Checked = !_settings.KeepDisplayOn
         };
@@ -123,8 +114,8 @@ internal sealed class MainForm : Form
             Text = "The PC stays awake either way.",
             ForeColor = Color.FromArgb(92, 92, 92),
             AutoSize = true,
-            Left = 32,
-            Top = 508
+            Left = pad,
+            Top = 206
         };
         _keepDisplayOn.CheckedChanged += OnDisplayChoiceChanged;
         _allowDisplayOff.CheckedChanged += OnDisplayChoiceChanged;
@@ -132,10 +123,10 @@ internal sealed class MainForm : Form
         _endButton = new Button
         {
             Text = "End session",
-            Left = 28,
-            Top = 540,
-            Width = 364,
-            Height = 36,
+            Left = pad,
+            Top = 226,
+            Width = contentWidth,
+            Height = 26,
             Enabled = false,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(196, 92, 38),
@@ -147,17 +138,17 @@ internal sealed class MainForm : Form
         _startWithWindows = new CheckBox
         {
             Text = "Start with Windows",
-            Left = 32,
-            Top = 586,
+            Left = pad,
+            Top = 256,
             AutoSize = true,
             Checked = _settings.StartWithWindows
         };
         _startWithWindows.CheckedChanged += OnStartWithWindowsChanged;
 
         Controls.AddRange([
-            title, subtitle, statusCard, durationCaption, displayCaption,
-            _keepDisplayOn, _allowDisplayOff, _displayHint, _endButton, _startWithWindows
+            statusCard, _keepDisplayOn, _allowDisplayOff, _displayHint, _endButton, _startWithWindows
         ]);
+        ClientSize = new Size(292, 282);
 
         _tray = new NotifyIcon
         {
@@ -245,15 +236,22 @@ internal sealed class MainForm : Form
         return menu;
     }
 
-    private Button MakeDurationButton(string label, int left, int top, TimeSpan? duration, bool custom = false)
+    private Button MakeDurationButton(
+        string label,
+        int left,
+        int top,
+        int width,
+        int height,
+        TimeSpan? duration,
+        bool custom = false)
     {
         var button = new Button
         {
             Text = label,
             Left = left,
             Top = top,
-            Width = 178,
-            Height = 36,
+            Width = width,
+            Height = height,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.White,
             Tag = custom ? "custom" : duration
@@ -282,18 +280,6 @@ internal sealed class MainForm : Form
             Width = width,
             Height = height,
             BackColor = Color.White
-        };
-    }
-
-    private static Label MakeSectionLabel(string text, int left, int top)
-    {
-        return new Label
-        {
-            Text = text,
-            Font = new Font("Segoe UI Semibold", 10.5f),
-            AutoSize = true,
-            Left = left,
-            Top = top
         };
     }
 
@@ -390,8 +376,8 @@ internal sealed class MainForm : Form
         }
 
         _displayHint.Text = _settings.KeepDisplayOn
-            ? "The display stays on while a session is active."
-            : "The display may turn off. The PC still stays awake.";
+            ? "Display stays on during a session."
+            : "Display may turn off. The PC stays awake.";
     }
 
     private void ShowFromTray()

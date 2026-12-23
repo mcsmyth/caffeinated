@@ -10,32 +10,32 @@ internal sealed class CustomDurationForm : Form
     public CustomDurationForm()
     {
         Text = "Custom duration";
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.FixedToolWindow;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(280, 150);
-        Font = new Font("Segoe UI", 9.75f);
+        ClientSize = new Size(220, 92);
+        Font = new Font("Segoe UI", 8.25f);
         BackColor = Color.White;
 
-        var hoursLabel = new Label { Text = "Hours", Left = 20, Top = 22, AutoSize = true };
-        var minutesLabel = new Label { Text = "Minutes", Left = 150, Top = 22, AutoSize = true };
+        var hoursLabel = new Label { Text = "Hours", Left = 8, Top = 8, AutoSize = true };
+        var minutesLabel = new Label { Text = "Minutes", Left = 114, Top = 8, AutoSize = true };
 
         _hours = new NumericUpDown
         {
-            Left = 20,
-            Top = 46,
-            Width = 100,
+            Left = 8,
+            Top = 26,
+            Width = 96,
             Minimum = 0,
             Maximum = 72,
             Value = 0
         };
         _minutes = new NumericUpDown
         {
-            Left = 150,
-            Top = 46,
-            Width = 100,
+            Left = 114,
+            Top = 26,
+            Width = 96,
             Minimum = 0,
             Maximum = 59,
             Value = 30
@@ -44,17 +44,19 @@ internal sealed class CustomDurationForm : Form
         var start = new Button
         {
             Text = "Start",
-            Left = 84,
-            Top = 100,
-            Width = 84,
+            Left = 54,
+            Top = 58,
+            Width = 76,
+            Height = 24,
             DialogResult = DialogResult.None
         };
         var cancel = new Button
         {
             Text = "Cancel",
-            Left = 176,
-            Top = 100,
-            Width = 84,
+            Left = 134,
+            Top = 58,
+            Width = 76,
+            Height = 24,
             DialogResult = DialogResult.Cancel
         };
 
