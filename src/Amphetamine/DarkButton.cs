@@ -60,7 +60,8 @@ internal sealed class DarkButton : Button
         e.Graphics.Clear(Parent?.BackColor ?? Theme.Window);
 
         Rectangle bounds = new(0, 0, Width - 1, Height - 1);
-        using GraphicsPath path = RoundedRect(bounds, 5);
+        int radius = Math.Max(3, (int)Math.Round(5 * (DeviceDpi / 96f)));
+        using GraphicsPath path = RoundedRect(bounds, radius);
         Color fill = !Enabled ? Color.FromArgb(32, 32, 32) : _hover ? Theme.ButtonHover : Theme.Button;
         using var brush = new SolidBrush(fill);
         e.Graphics.FillPath(brush, path);

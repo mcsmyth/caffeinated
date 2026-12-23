@@ -52,7 +52,7 @@ This writes `dist\AmphetamineSetup.exe`. The installer does not need administrat
 dotnet run --project src\Amphetamine\Amphetamine.csproj -- --self-test
 ```
 
-The self-test starts indefinite and timed sessions, checks display-on versus display-may-sleep, stops a session early, and confirms that normal sleep is restored.
+The self-test starts indefinite and timed sessions, checks display-on versus display-may-sleep, stops a session early, confirms that normal sleep is restored, and checks that the popup layout stays aligned and unclipped at 100%, 150%, 175%, and 200% scaling.
 
 ## Notes
 

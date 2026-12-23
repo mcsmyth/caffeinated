@@ -7,6 +7,9 @@ internal sealed class MainForm : Form
     private readonly NotifyIcon _tray;
     private readonly Icon _idleIcon;
     private readonly Icon _activeIcon;
+    private readonly TableLayoutPanel _root;
+    private readonly Panel _statusCard;
+    private readonly TableLayoutPanel _durationGrid;
     private readonly Label _statusValue;
     private readonly Label _remainingValue;
     private readonly Label _displayHint;
@@ -14,17 +17,26 @@ internal sealed class MainForm : Form
     private readonly RadioButton _allowDisplayOff;
     private readonly CheckBox _startWithWindows;
     private readonly DarkButton _endButton;
+    private readonly DarkButton _customButton;
     private readonly List<DarkButton> _durationButtons = [];
+    private readonly bool _enableTray;
     private bool _allowClose;
     private bool _allowVisible;
     private bool _syncingUi;
     private bool _dialogOpen;
+    private bool _applyingLayout;
     private DateTime _hiddenAtUtc;
     private TimeSpan? _activeDuration;
     private bool _activeCustom;
+    private int _layoutDpi = 96;
 
-    public MainForm()
+    public MainForm() : this(enableTray: true)
     {
+    }
+
+    internal MainForm(bool enableTray)
+    {
+        _enableTray = enableTray;
         _settings = AppSettings.Load();
         _settings.StartWithWindows = StartupRegistration.IsEnabled();
 
@@ -34,8 +46,7 @@ internal sealed class MainForm : Form
         Text = "Amphetamine";
         Icon = _idleIcon;
         StartPosition = FormStartPosition.Manual;
-        AutoScaleDimensions = new SizeF(96f, 96f);
-        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleMode = AutoScaleMode.None;
         Font = new Font("Segoe UI", 9f);
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
@@ -46,128 +57,126 @@ internal sealed class MainForm : Form
         TopMost = true;
         Theme.ApplyDarkTitleBar(this);
 
-        const int pad = 10;
-        const int contentWidth = 292;
-        const int buttonWidth = 144;
-        const int buttonHeight = 28;
-        const int buttonGap = 4;
+        _root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 8,
+            BackColor = Theme.Window,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        for (int i = 0; i < _root.RowCount; i++)
+        {
+            _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
+        }
 
-        var statusCard = MakeCard(pad, pad, contentWidth, 54);
+        _statusCard = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Theme.Panel,
+            Margin = Padding.Empty
+        };
         _statusValue = new Label
         {
             Text = "Idle",
             Font = new Font("Segoe UI Semibold", 10f),
             ForeColor = Theme.Text,
             BackColor = Theme.Panel,
-            AutoSize = true,
-            Left = 10,
-            Top = 6
+            AutoSize = false,
+            TextAlign = ContentAlignment.MiddleLeft
         };
         _remainingValue = new Label
         {
             Text = "No session running",
             ForeColor = Theme.Muted,
             BackColor = Theme.Panel,
-            AutoSize = true,
-            Left = 10,
-            Top = 28
+            AutoSize = false,
+            TextAlign = ContentAlignment.MiddleLeft
         };
-        statusCard.Controls.AddRange([_statusValue, _remainingValue]);
+        _statusCard.Controls.AddRange([_statusValue, _remainingValue]);
 
-        int buttonTop = 72;
+        _durationGrid = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 3,
+            BackColor = Theme.Window,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        _durationGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        _durationGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        for (int i = 0; i < 3; i++)
+        {
+            _durationGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
+        }
+
         int index = 0;
         foreach ((string label, TimeSpan? duration) in DurationPresets.All)
         {
-            int col = index % 2;
-            int row = index / 2;
-            var button = MakeDurationButton(
-                label,
-                pad + col * (buttonWidth + buttonGap),
-                buttonTop + row * (buttonHeight + buttonGap),
-                buttonWidth,
-                buttonHeight,
-                duration);
+            var button = MakeDurationButton(label, duration, custom: false);
             _durationButtons.Add(button);
-            Controls.Add(button);
+            _durationGrid.Controls.Add(button, index % 2, index / 2);
             index++;
         }
 
-        var custom = MakeDurationButton(
-            "Custom…",
-            pad,
-            buttonTop + 3 * (buttonHeight + buttonGap),
-            contentWidth,
-            buttonHeight,
-            duration: null,
-            custom: true);
-        _durationButtons.Add(custom);
-        Controls.Add(custom);
+        _customButton = MakeDurationButton("Custom…", duration: null, custom: true);
+        _durationButtons.Add(_customButton);
 
-        _keepDisplayOn = new RadioButton
-        {
-            Text = "Keep the display on",
-            Left = pad,
-            Top = 196,
-            AutoSize = true,
-            ForeColor = Theme.Text,
-            BackColor = Theme.Window,
-            Checked = _settings.KeepDisplayOn
-        };
-        _allowDisplayOff = new RadioButton
-        {
-            Text = "Allow the display to turn off",
-            Left = pad,
-            Top = 218,
-            AutoSize = true,
-            ForeColor = Theme.Text,
-            BackColor = Theme.Window,
-            Checked = !_settings.KeepDisplayOn
-        };
+        _keepDisplayOn = MakeRadio("Keep the display on", _settings.KeepDisplayOn);
+        _allowDisplayOff = MakeRadio("Allow the display to turn off", !_settings.KeepDisplayOn);
+        _keepDisplayOn.CheckedChanged += OnDisplayChoiceChanged;
+        _allowDisplayOff.CheckedChanged += OnDisplayChoiceChanged;
+
         _displayHint = new Label
         {
             Text = "The PC stays awake either way.",
             ForeColor = Theme.Muted,
             BackColor = Theme.Window,
-            AutoSize = true,
-            Left = pad,
-            Top = 242
+            AutoSize = false,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = Padding.Empty
         };
-        _keepDisplayOn.CheckedChanged += OnDisplayChoiceChanged;
-        _allowDisplayOff.CheckedChanged += OnDisplayChoiceChanged;
 
         _endButton = new DarkButton
         {
             Text = "End session",
-            Left = pad,
-            Top = 266,
-            Width = contentWidth,
-            Height = 30,
-            Enabled = false
+            Dock = DockStyle.Fill,
+            Enabled = false,
+            Margin = Padding.Empty
         };
         _endButton.Click += (_, _) => _session.Stop();
 
         _startWithWindows = new CheckBox
         {
             Text = "Start with Windows",
-            Left = pad,
-            Top = 304,
-            AutoSize = true,
+            AutoSize = false,
+            Dock = DockStyle.Fill,
             ForeColor = Theme.Text,
             BackColor = Theme.Window,
-            Checked = _settings.StartWithWindows
+            Checked = _settings.StartWithWindows,
+            Margin = Padding.Empty
         };
         _startWithWindows.CheckedChanged += OnStartWithWindowsChanged;
 
-        Controls.AddRange([
-            statusCard, _keepDisplayOn, _allowDisplayOff, _displayHint, _endButton, _startWithWindows
-        ]);
-        FitToContents();
+        _root.Controls.Add(_statusCard, 0, 0);
+        _root.Controls.Add(_durationGrid, 0, 1);
+        _root.Controls.Add(_customButton, 0, 2);
+        _root.Controls.Add(_keepDisplayOn, 0, 3);
+        _root.Controls.Add(_allowDisplayOff, 0, 4);
+        _root.Controls.Add(_displayHint, 0, 5);
+        _root.Controls.Add(_endButton, 0, 6);
+        _root.Controls.Add(_startWithWindows, 0, 7);
+        Controls.Add(_root);
 
         _tray = new NotifyIcon
         {
             Icon = _idleIcon,
             Text = "Amphetamine — idle",
-            Visible = true,
+            Visible = _enableTray,
             ContextMenuStrip = BuildTrayMenu()
         };
         _tray.MouseClick += OnTrayClick;
@@ -175,7 +184,7 @@ internal sealed class MainForm : Form
         _session.Changed += (_, _) => RefreshUi();
         _session.Ended += (_, e) =>
         {
-            if (e.TimedOut)
+            if (e.TimedOut && _enableTray)
             {
                 _tray.ShowBalloonTip(2500, "Amphetamine", "The keep-awake session ended. Normal sleep is restored.", ToolTipIcon.Info);
             }
@@ -190,18 +199,47 @@ internal sealed class MainForm : Form
                 AnchorToTrayCorner();
             }
         };
-        DpiChanged += (_, _) =>
+        DpiChanged += (_, e) =>
         {
-            FitToContents();
+            ApplyLayout(e.DeviceDpiNew, simulateFonts: false);
             if (Visible)
             {
                 AnchorToTrayCorner();
             }
         };
 
+        if (!IsHandleCreated)
+        {
+            CreateHandle();
+        }
+
         RefreshUi();
-        FitToContents();
+        ApplyLayout(DeviceDpi, simulateFonts: false);
         AnchorToTrayCorner();
+    }
+
+    internal Panel StatusCard => _statusCard;
+    internal TableLayoutPanel DurationGrid => _durationGrid;
+    internal DarkButton CustomButton => _customButton;
+    internal DarkButton EndButton => _endButton;
+    internal Label StatusValue => _statusValue;
+    internal Label RemainingValue => _remainingValue;
+    internal Label DisplayHint => _displayHint;
+    internal RadioButton KeepDisplayOn => _keepDisplayOn;
+    internal RadioButton AllowDisplayOff => _allowDisplayOff;
+    internal CheckBox StartWithWindowsBox => _startWithWindows;
+    internal IReadOnlyList<DarkButton> DurationButtons => _durationButtons;
+
+    internal void ApplyLayoutForDpi(int dpi)
+    {
+        ApplyLayout(dpi, simulateFonts: dpi != DeviceDpi);
+    }
+
+    internal void ShowForLayoutTest()
+    {
+        _allowVisible = true;
+        Show();
+        WindowState = FormWindowState.Normal;
     }
 
     protected override void SetVisibleCore(bool value)
@@ -253,6 +291,201 @@ internal sealed class MainForm : Form
         base.Dispose(disposing);
     }
 
+    private void ApplyLayout(int dpi, bool simulateFonts)
+    {
+        if (_applyingLayout)
+        {
+            return;
+        }
+
+        _applyingLayout = true;
+        try
+        {
+            _layoutDpi = Math.Max(96, dpi);
+            ApplyFonts(simulateFonts);
+
+            int pad = ScalePx(10);
+            int gap = ScalePx(6);
+            int innerPad = ScalePx(10);
+            int innerGap = ScalePx(4);
+            int buttonGap = ScalePx(4);
+
+            int statusHeight = MeasureLabel(_statusValue, "Keeping this PC awake").Height;
+            int remainingHeight = MeasureLabel(_remainingValue, LongestRemainingText()).Height;
+            int cardHeight = innerPad + statusHeight + innerGap + remainingHeight + innerPad;
+            _statusValue.SetBounds(innerPad, innerPad, Math.Max(1, Width), statusHeight);
+            _remainingValue.SetBounds(innerPad, innerPad + statusHeight + innerGap, Math.Max(1, Width), remainingHeight);
+
+            int buttonHeight = Math.Max(ScalePx(30), MeasureText("Indefinitely", Font).Height + ScalePx(12));
+            int radioHeight = Math.Max(
+                ScalePx(22),
+                Math.Max(MeasureRadio(_keepDisplayOn).Height, MeasureRadio(_allowDisplayOff).Height));
+            int hintHeight = Math.Max(
+                ScalePx(18),
+                Math.Max(
+                    MeasureLabel(_displayHint, "Display stays on during a session.").Height,
+                    MeasureLabel(_displayHint, "Display may turn off. The PC stays awake.").Height));
+            int checkHeight = Math.Max(ScalePx(22), MeasureCheck(_startWithWindows).Height);
+
+            int contentWidth = MeasureContentWidth(buttonGap);
+            int gridHeight = (buttonHeight * 3) + (buttonGap * 2);
+
+            _durationGrid.Margin = new Padding(0, 0, 0, gap);
+            _customButton.Margin = new Padding(0, 0, 0, gap);
+            _keepDisplayOn.Margin = new Padding(0, 0, 0, ScalePx(2));
+            _allowDisplayOff.Margin = new Padding(0, 0, 0, gap);
+            _displayHint.Margin = new Padding(0, 0, 0, gap);
+            _endButton.Margin = new Padding(0, 0, 0, gap);
+            _startWithWindows.Margin = Padding.Empty;
+            _statusCard.Margin = new Padding(0, 0, 0, gap);
+
+            SetRow(0, cardHeight + gap);
+            SetRow(1, gridHeight + gap);
+            SetRow(2, buttonHeight + gap);
+            SetRow(3, radioHeight + ScalePx(2));
+            SetRow(4, radioHeight + gap);
+            SetRow(5, hintHeight + gap);
+            SetRow(6, buttonHeight + gap);
+            SetRow(7, checkHeight);
+
+            ApplyDurationButtonMargins(buttonGap, buttonHeight);
+
+            int clientWidth = contentWidth + (pad * 2);
+            int clientHeight = pad
+                + cardHeight + gap
+                + gridHeight + gap
+                + buttonHeight + gap
+                + radioHeight + ScalePx(2)
+                + radioHeight + gap
+                + hintHeight + gap
+                + buttonHeight + gap
+                + checkHeight
+                + pad;
+
+            _root.Padding = new Padding(pad);
+            ClientSize = new Size(clientWidth, clientHeight);
+            MinimumSize = Size;
+            MaximumSize = Size;
+
+            _statusValue.Width = Math.Max(1, contentWidth - (innerPad * 2));
+            _remainingValue.Width = Math.Max(1, contentWidth - (innerPad * 2));
+            PerformLayout();
+            _root.PerformLayout();
+            _durationGrid.PerformLayout();
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+    }
+
+    private void ApplyFonts(bool simulateFonts)
+    {
+        if (!simulateFonts)
+        {
+            Font = new Font("Segoe UI", 9f);
+            _statusValue.Font = new Font("Segoe UI Semibold", 10f);
+            return;
+        }
+
+        float scale = _layoutDpi / 96f;
+        Font = PixelFont("Segoe UI", 12f * scale, FontStyle.Regular);
+        _statusValue.Font = PixelFont("Segoe UI Semibold", 13.333f * scale, FontStyle.Regular);
+        _remainingValue.Font = Font;
+        _displayHint.Font = Font;
+        _keepDisplayOn.Font = Font;
+        _allowDisplayOff.Font = Font;
+        _startWithWindows.Font = Font;
+        _endButton.Font = Font;
+        _customButton.Font = Font;
+        foreach (DarkButton button in _durationButtons)
+        {
+            button.Font = Font;
+        }
+    }
+
+    private int MeasureContentWidth(int buttonGap)
+    {
+        int buttonText = 0;
+        foreach (DarkButton button in _durationButtons)
+        {
+            buttonText = Math.Max(buttonText, MeasureText(button.Text, button.Font).Width);
+        }
+
+        int column = buttonText + ScalePx(24);
+        int grid = (column * 2) + buttonGap;
+        int radio = Math.Max(MeasureRadio(_keepDisplayOn).Width, MeasureRadio(_allowDisplayOff).Width);
+        int check = MeasureCheck(_startWithWindows).Width;
+        int hint = Math.Max(
+            MeasureLabel(_displayHint, "Display stays on during a session.").Width,
+            MeasureLabel(_displayHint, "Display may turn off. The PC stays awake.").Width);
+        int status = Math.Max(
+            MeasureLabel(_statusValue, "Keeping this PC awake").Width,
+            MeasureLabel(_remainingValue, LongestRemainingText()).Width) + ScalePx(20);
+
+        return Math.Max(ScalePx(292), Math.Max(grid, Math.Max(radio, Math.Max(check, Math.Max(hint, status)))));
+    }
+
+    private void ApplyDurationButtonMargins(int buttonGap, int buttonHeight)
+    {
+        int half = buttonGap / 2;
+        int rest = buttonGap - half;
+        for (int i = 0; i < 6; i++)
+        {
+            int col = i % 2;
+            int row = i / 2;
+            int bottom = row == 2 ? 0 : buttonGap;
+            _durationButtons[i].Margin = col == 0
+                ? new Padding(0, 0, half, bottom)
+                : new Padding(rest, 0, 0, bottom);
+            _durationButtons[i].Dock = DockStyle.Fill;
+            _durationGrid.RowStyles[row] = new RowStyle(SizeType.Absolute, buttonHeight + bottom);
+        }
+    }
+
+    private void SetRow(int index, int height)
+    {
+        _root.RowStyles[index] = new RowStyle(SizeType.Absolute, height);
+    }
+
+    private int ScalePx(int logical) => Math.Max(1, (int)Math.Round(logical * (_layoutDpi / 96f)));
+
+    private static Size MeasureText(string text, Font font)
+    {
+        return TextRenderer.MeasureText(
+            text,
+            font,
+            new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+    }
+
+    private static Size MeasureLabel(Label label, string text)
+    {
+        Size size = MeasureText(text, label.Font);
+        return new Size(size.Width, size.Height + 2);
+    }
+
+    private static Size MeasureRadio(RadioButton radio)
+    {
+        Size text = MeasureText(radio.Text, radio.Font);
+        int glyph = Math.Max(16, text.Height);
+        return new Size(text.Width + glyph + 8, Math.Max(text.Height, glyph) + 4);
+    }
+
+    private static Size MeasureCheck(CheckBox check)
+    {
+        Size text = MeasureText(check.Text, check.Font);
+        int glyph = Math.Max(16, text.Height);
+        return new Size(text.Width + glyph + 8, Math.Max(text.Height, glyph) + 4);
+    }
+
+    private static string LongestRemainingText() => "Until you end the session";
+
+    private static Font PixelFont(string family, float pixels, FontStyle style)
+    {
+        return new Font(family, Math.Max(1f, pixels), style, GraphicsUnit.Pixel);
+    }
+
     private ContextMenuStrip BuildTrayMenu()
     {
         var menu = new ContextMenuStrip
@@ -301,22 +534,12 @@ internal sealed class MainForm : Form
         return menu;
     }
 
-    private DarkButton MakeDurationButton(
-        string label,
-        int left,
-        int top,
-        int width,
-        int height,
-        TimeSpan? duration,
-        bool custom = false)
+    private DarkButton MakeDurationButton(string label, TimeSpan? duration, bool custom)
     {
         var button = new DarkButton
         {
             Text = label,
-            Left = left,
-            Top = top,
-            Width = width,
-            Height = height,
+            Dock = DockStyle.Fill,
             Tag = custom ? "custom" : duration
         };
         button.Click += (_, _) =>
@@ -333,15 +556,16 @@ internal sealed class MainForm : Form
         return button;
     }
 
-    private static Panel MakeCard(int left, int top, int width, int height)
+    private static RadioButton MakeRadio(string text, bool isChecked)
     {
-        return new Panel
+        return new RadioButton
         {
-            Left = left,
-            Top = top,
-            Width = width,
-            Height = height,
-            BackColor = Theme.Panel
+            Text = text,
+            AutoSize = false,
+            Dock = DockStyle.Fill,
+            ForeColor = Theme.Text,
+            BackColor = Theme.Window,
+            Checked = isChecked
         };
     }
 
@@ -362,6 +586,8 @@ internal sealed class MainForm : Form
     private void StartCustomSession()
     {
         _dialogOpen = true;
+        bool wasTopMost = TopMost;
+        TopMost = false;
         try
         {
             using var dialog = new CustomDurationForm();
@@ -372,6 +598,7 @@ internal sealed class MainForm : Form
         }
         finally
         {
+            TopMost = wasTopMost;
             _dialogOpen = false;
             if (Visible)
             {
@@ -418,12 +645,15 @@ internal sealed class MainForm : Form
     private void ShowError(string message)
     {
         _dialogOpen = true;
+        bool wasTopMost = TopMost;
+        TopMost = false;
         try
         {
             MessageBox.Show(this, message, "Amphetamine", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
+            TopMost = wasTopMost;
             _dialogOpen = false;
         }
     }
@@ -518,12 +748,12 @@ internal sealed class MainForm : Form
     private void ShowFromTray()
     {
         _allowVisible = true;
-        FitToContents();
+        ApplyLayout(DeviceDpi, simulateFonts: false);
         AnchorToTrayCorner();
         Show();
         WindowState = FormWindowState.Normal;
         Activate();
-        FitToContents();
+        ApplyLayout(DeviceDpi, simulateFonts: false);
         AnchorToTrayCorner();
     }
 
@@ -538,25 +768,11 @@ internal sealed class MainForm : Form
         _hiddenAtUtc = DateTime.UtcNow;
     }
 
-    private void FitToContents()
-    {
-        int right = 0;
-        int bottom = 0;
-        foreach (Control control in Controls)
-        {
-            right = Math.Max(right, control.Right);
-            bottom = Math.Max(bottom, control.Bottom);
-        }
-
-        int pad = LogicalToDeviceUnits(10);
-        ClientSize = new Size(right + pad, bottom + pad);
-    }
-
     private void AnchorToTrayCorner()
     {
         Screen screen = Screen.FromPoint(Cursor.Position);
         Rectangle work = screen.WorkingArea;
-        int margin = LogicalToDeviceUnits(8);
+        int margin = Math.Max(1, (int)Math.Round(8 * (DeviceDpi / 96f)));
         int left = work.Right - Width - margin;
         int top = work.Bottom - Height - margin;
         if (Left != left || Top != top)
