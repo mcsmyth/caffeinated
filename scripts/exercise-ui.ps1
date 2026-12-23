@@ -7,14 +7,14 @@ Add-Type -AssemblyName System.Drawing
 function Get-AmphetamineWindow {
     $root = [System.Windows.Automation.AutomationElement]::RootElement
     $cond = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::NameProperty, 'Amphetamine')
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Caffeinated')
     $deadline = (Get-Date).AddSeconds(10)
     do {
         $win = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
         if ($win) { return $win }
         Start-Sleep -Milliseconds 200
     } while ((Get-Date) -lt $deadline)
-    throw 'Amphetamine window not found'
+    throw 'Caffeinated window not found'
 }
 
 function Find-ByName($parent, [string]$name) {

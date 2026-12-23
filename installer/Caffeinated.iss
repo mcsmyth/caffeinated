@@ -1,10 +1,10 @@
-#define MyAppName "Amphetamine"
-#define MyAppVersion "1.0.6"
-#define MyAppPublisher "Amphetamine"
-#define MyAppExeName "Amphetamine.exe"
+#define MyAppName "Caffeinated"
+#define MyAppVersion "1.0.7"
+#define MyAppPublisher "Caffeinated"
+#define MyAppExeName "Caffeinated.exe"
 
 [Setup]
-AppId={{A7C3E8B1-4F2A-4D91-9C6E-8B1F2A7C3E90}
+AppId={{C4F1E1A7-7E11-4C0A-9B2D-6E8F1A4C7D20}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -14,7 +14,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
-OutputBaseFilename=AmphetamineSetup
+OutputBaseFilename=CaffeinatedSetup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -41,4 +41,4 @@ Name: "{userprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Comment:
 Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch Amphetamine in the tray"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch Caffeinated in the tray"; Flags: nowait postinstall skipifsilent

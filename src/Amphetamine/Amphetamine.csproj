@@ -7,12 +7,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <AssemblyName>Amphetamine</AssemblyName>
+    <AssemblyName>Caffeinated</AssemblyName>
     <RootNamespace>Amphetamine</RootNamespace>
-    <Version>1.0.6</Version>
-    <Product>Amphetamine</Product>
+    <Version>1.0.7</Version>
+    <Product>Caffeinated</Product>
     <Description>Keep this PC awake</Description>
-    <Company>Amphetamine</Company>
+    <Company>Caffeinated</Company>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

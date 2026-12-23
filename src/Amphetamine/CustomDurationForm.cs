@@ -92,7 +92,7 @@ internal sealed class CustomDurationForm : Form
             var duration = TimeSpan.FromHours((double)_hours.Value) + TimeSpan.FromMinutes((double)_minutes.Value);
             if (duration <= TimeSpan.Zero)
             {
-                MessageBox.Show(this, "Choose a duration of at least 1 minute.", "Amphetamine",
+                MessageBox.Show(this, "Choose a duration of at least 1 minute.", "Caffeinated",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }

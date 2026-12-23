@@ -44,7 +44,7 @@ internal sealed class MainForm : Form
         _idleIcon = AppIcons.CreateMultiSize(sessionActive: false);
         _activeIcon = AppIcons.CreateMultiSize(sessionActive: true);
 
-        Text = "Amphetamine";
+        Text = "Caffeinated";
         Icon = _idleIcon;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
@@ -59,7 +59,7 @@ internal sealed class MainForm : Form
         Theme.ApplyDarkTitleBar(this);
         Paint += (_, e) => DrawWindowBorder(e.Graphics);
 
-        _caption = new DarkCaption("Amphetamine");
+        _caption = new DarkCaption("Caffeinated");
         _caption.CloseClicked += (_, _) => Close();
 
         _root = new TableLayoutPanel
@@ -181,7 +181,7 @@ internal sealed class MainForm : Form
         _tray = new NotifyIcon
         {
             Icon = _idleIcon,
-            Text = "Amphetamine — idle",
+            Text = "Caffeinated — idle",
             Visible = _enableTray,
             ContextMenuStrip = BuildTrayMenu()
         };
@@ -192,7 +192,7 @@ internal sealed class MainForm : Form
         {
             if (e.TimedOut && _enableTray)
             {
-                _tray.ShowBalloonTip(2500, "Amphetamine", "The keep-awake session ended. Normal sleep is restored.", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(2500, "Caffeinated", "The keep-awake session ended. Normal sleep is restored.", ToolTipIcon.Info);
             }
         };
 
@@ -508,7 +508,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Text,
             ShowImageMargin = true
         };
-        menu.Items.Add("Open Amphetamine", null, (_, _) => ShowFromTray());
+        menu.Items.Add("Open Caffeinated", null, (_, _) => ShowFromTray());
         menu.Items.Add(new ToolStripSeparator());
 
         foreach ((string label, TimeSpan? duration) in DurationPresets.All)
@@ -662,7 +662,7 @@ internal sealed class MainForm : Form
         TopMost = false;
         try
         {
-            MessageBox.Show(this, message, "Amphetamine", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, message, "Caffeinated", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -689,8 +689,8 @@ internal sealed class MainForm : Form
             Icon = _activeIcon;
             _tray.Icon = _activeIcon;
             _tray.Text = _session.IsIndefinite
-                ? "Amphetamine — awake"
-                : $"Amphetamine — {DurationPresets.FormatRemaining(_session.Remaining ?? TimeSpan.Zero)} left";
+                ? "Caffeinated — awake"
+                : $"Caffeinated — {DurationPresets.FormatRemaining(_session.Remaining ?? TimeSpan.Zero)} left";
         }
         else
         {
@@ -702,7 +702,7 @@ internal sealed class MainForm : Form
             _endButton.Enabled = false;
             Icon = _idleIcon;
             _tray.Icon = _idleIcon;
-            _tray.Text = "Amphetamine — idle";
+            _tray.Text = "Caffeinated — idle";
         }
 
         HighlightActiveDuration();

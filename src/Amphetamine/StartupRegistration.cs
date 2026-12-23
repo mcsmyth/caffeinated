@@ -5,12 +5,13 @@ namespace Amphetamine;
 internal static class StartupRegistration
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Amphetamine";
+    private const string ValueName = "Caffeinated";
+    private const string LegacyValueName = "Amphetamine";
 
     public static bool IsEnabled()
     {
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-        object? value = key?.GetValue(ValueName);
+        object? value = key?.GetValue(ValueName) ?? key?.GetValue(LegacyValueName);
         return value is string path && path.Length > 0;
     }
 
@@ -22,12 +23,14 @@ internal static class StartupRegistration
         if (enabled)
         {
             string exe = Environment.ProcessPath
-                ?? throw new InvalidOperationException("Could not resolve the Amphetamine executable path.");
+                ?? throw new InvalidOperationException("Could not resolve the Caffeinated executable path.");
             key.SetValue(ValueName, $"\"{exe}\" --tray");
+            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
         }
         else
         {
             key.DeleteValue(ValueName, throwOnMissingValue: false);
+            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
         }
     }
 }

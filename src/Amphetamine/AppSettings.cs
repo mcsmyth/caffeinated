@@ -14,7 +14,7 @@ internal sealed class AppSettings
     };
 
     public static string SettingsDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Amphetamine");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Caffeinated");
 
     public static string SettingsPath => Path.Combine(SettingsDirectory, "settings.json");
 

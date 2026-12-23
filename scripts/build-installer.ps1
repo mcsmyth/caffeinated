@@ -22,10 +22,10 @@ if (-not $iscc) {
 }
 
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'dist') | Out-Null
-& $iscc (Join-Path $root 'installer\Amphetamine.iss')
+& $iscc (Join-Path $root 'installer\Caffeinated.iss')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$setup = Join-Path $root 'dist\AmphetamineSetup.exe'
+$setup = Join-Path $root 'dist\CaffeinatedSetup.exe'
 if (-not (Test-Path $setup)) {
     throw "Installer was not produced at $setup"
 }

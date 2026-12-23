@@ -1,4 +1,4 @@
-# Amphetamine for Windows
+# Caffeinated for Windows
 
 A small Windows 11 desktop app that keeps your PC awake, similar to the macOS Amphetamine utility.
 
@@ -34,7 +34,7 @@ dotnet run --project src\Amphetamine\Amphetamine.csproj
 dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-Then start `publish\Amphetamine.exe`. The app opens in the tray. Click the tray icon to show the window in the bottom-right corner above the taskbar.
+Then start `publish\Caffeinated.exe`. The app opens in the tray. Click the tray icon to show the window in the bottom-right corner above the taskbar.
 
 ## Build a Windows installer
 
@@ -44,7 +44,7 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:
 powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 ```
 
-This writes `dist\AmphetamineSetup.exe`. The installer does not need administrator rights. It installs Amphetamine for the current user under `%LOCALAPPDATA%\Programs\Amphetamine` and adds a Start menu shortcut. After install, Amphetamine starts in the tray.
+This writes `dist\CaffeinatedSetup.exe`. The installer does not need administrator rights. It installs Caffeinated for the current user under `%LOCALAPPDATA%\Programs\Caffeinated` and adds a Start menu shortcut. After install, Caffeinated starts in the tray.
 
 ## Verify keep-awake behavior
 

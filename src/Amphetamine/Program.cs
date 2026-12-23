@@ -18,7 +18,7 @@ internal static class Program
             return SelfTest.Run();
         }
 
-        using var mutex = new Mutex(true, @"Local\AmphetamineKeepAwake", out bool created);
+        using var mutex = new Mutex(true, @"Local\CaffeinatedKeepAwake", out bool created);
         if (!created)
         {
             return 0;

@@ -8,4 +8,4 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 dotnet publish src\Amphetamine\Amphetamine.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "Published to $root\publish\Amphetamine.exe"
+Write-Host "Published to $root\publish\Caffeinated.exe"

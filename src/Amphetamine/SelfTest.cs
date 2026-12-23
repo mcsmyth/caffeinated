@@ -102,7 +102,7 @@ internal static class SelfTest
 
         try
         {
-            string dir = Path.Combine(Path.GetTempPath(), "Amphetamine");
+            string dir = Path.Combine(Path.GetTempPath(), "Caffeinated");
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "self-test.log"), log.ToString());
         }
