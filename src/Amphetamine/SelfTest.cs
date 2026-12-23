@@ -72,9 +72,9 @@ internal static class SelfTest
             try
             {
                 StartupRegistration.SetEnabled(true);
-                Check("start with Windows can be enabled", StartupRegistration.IsEnabled(), "Run key missing after enable");
+                Check("Run on Startup can be enabled", StartupRegistration.IsEnabled(), "Run key missing after enable");
                 StartupRegistration.SetEnabled(false);
-                Check("start with Windows can be disabled", !StartupRegistration.IsEnabled(), "Run key still present after disable");
+                Check("Run on Startup can be disabled", !StartupRegistration.IsEnabled(), "Run key still present after disable");
             }
             finally
             {
@@ -236,7 +236,7 @@ internal static class SelfTest
         CheckFits(check, $"{prefix}: display hint", form.DisplayHint, form.DisplayHint.Text);
         CheckControlHeight(check, $"{prefix}: Keep the display on", form.KeepDisplayOn, MeasureRadio(form.KeepDisplayOn));
         CheckControlHeight(check, $"{prefix}: Allow the display to turn off", form.AllowDisplayOff, MeasureRadio(form.AllowDisplayOff));
-        CheckControlHeight(check, $"{prefix}: Start with Windows", form.StartWithWindowsBox, MeasureCheck(form.StartWithWindowsBox));
+        CheckControlHeight(check, $"{prefix}: Run on Startup", form.StartWithWindowsBox, MeasureCheck(form.StartWithWindowsBox));
         CheckControlHeight(check, $"{prefix}: End session", form.EndButton, MeasureText(form.EndButton.Text, form.EndButton.Font).Height + 8);
         CheckControlHeight(check, $"{prefix}: Custom", form.CustomButton, MeasureText(form.CustomButton.Text, form.CustomButton.Font).Height + 8);
 

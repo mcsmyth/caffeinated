@@ -11,7 +11,7 @@ Start a keep-awake session indefinitely or for a set time. While a session is ru
 - End a session early
 - Choose whether the display stays on or may turn off
 - System tray menu with start, stop, and duration choices
-- Optional start with Windows
+- Optional Run on Startup
 - Restores normal sleep when a timed session ends or you stop it
 - Uses `SetThreadExecutionState`, so it does not need administrator rights
 
@@ -59,6 +59,6 @@ The self-test starts indefinite and timed sessions, checks display-on versus dis
 - Launching the app shows only the tray icon. Click the tray icon to open the window in the bottom-right corner.
 - Closing the window, clicking the tray icon again, or clicking away hides it back to the tray. A running session keeps going.
 - Use **Exit** from the tray menu to quit.
-- Start with Windows launches the app in the tray.
+- Run on Startup launches the app in the tray.
 - The Windows installer is per-user and does not require administrator rights.
 - This app asks Windows not to sleep. It does not change your power plan.

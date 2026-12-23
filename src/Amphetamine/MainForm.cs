@@ -157,7 +157,7 @@ internal sealed class MainForm : Form
 
         _startWithWindows = new CheckBox
         {
-            Text = "Start with Windows",
+            Text = "Run on Startup",
             AutoSize = false,
             Dock = DockStyle.Fill,
             ForeColor = Theme.Text,
