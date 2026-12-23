@@ -13,11 +13,13 @@ internal sealed class MainForm : Form
     private readonly RadioButton _keepDisplayOn;
     private readonly RadioButton _allowDisplayOff;
     private readonly CheckBox _startWithWindows;
-    private readonly Button _endButton;
-    private readonly List<Button> _durationButtons = [];
+    private readonly DarkButton _endButton;
+    private readonly List<DarkButton> _durationButtons = [];
     private readonly bool _startHidden;
     private bool _allowClose;
     private bool _syncingUi;
+    private TimeSpan? _activeDuration;
+    private bool _activeCustom;
 
     public MainForm(bool startHidden)
     {
@@ -33,11 +35,13 @@ internal sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(292, 282);
         Font = new Font("Segoe UI", 8.25f);
-        BackColor = Color.FromArgb(243, 243, 243);
+        BackColor = Theme.Window;
+        ForeColor = Theme.Text;
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
         ShowInTaskbar = true;
         MaximizeBox = false;
         MinimizeBox = false;
+        Theme.ApplyDarkTitleBar(this);
 
         const int pad = 8;
         const int contentWidth = 276;
@@ -50,6 +54,8 @@ internal sealed class MainForm : Form
         {
             Text = "Idle",
             Font = new Font("Segoe UI Semibold", 9.75f),
+            ForeColor = Theme.Text,
+            BackColor = Theme.Panel,
             AutoSize = true,
             Left = 8,
             Top = 3
@@ -57,7 +63,8 @@ internal sealed class MainForm : Form
         _remainingValue = new Label
         {
             Text = "No session running",
-            ForeColor = Color.FromArgb(92, 92, 92),
+            ForeColor = Theme.Muted,
+            BackColor = Theme.Panel,
             AutoSize = true,
             Left = 8,
             Top = 21
@@ -99,6 +106,8 @@ internal sealed class MainForm : Form
             Left = pad,
             Top = 168,
             AutoSize = true,
+            ForeColor = Theme.Text,
+            BackColor = Theme.Window,
             Checked = _settings.KeepDisplayOn
         };
         _allowDisplayOff = new RadioButton
@@ -107,12 +116,15 @@ internal sealed class MainForm : Form
             Left = pad,
             Top = 186,
             AutoSize = true,
+            ForeColor = Theme.Text,
+            BackColor = Theme.Window,
             Checked = !_settings.KeepDisplayOn
         };
         _displayHint = new Label
         {
             Text = "The PC stays awake either way.",
-            ForeColor = Color.FromArgb(92, 92, 92),
+            ForeColor = Theme.Muted,
+            BackColor = Theme.Window,
             AutoSize = true,
             Left = pad,
             Top = 206
@@ -120,19 +132,15 @@ internal sealed class MainForm : Form
         _keepDisplayOn.CheckedChanged += OnDisplayChoiceChanged;
         _allowDisplayOff.CheckedChanged += OnDisplayChoiceChanged;
 
-        _endButton = new Button
+        _endButton = new DarkButton
         {
             Text = "End session",
             Left = pad,
             Top = 226,
             Width = contentWidth,
             Height = 26,
-            Enabled = false,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(196, 92, 38),
-            ForeColor = Color.White
+            Enabled = false
         };
-        _endButton.FlatAppearance.BorderSize = 0;
         _endButton.Click += (_, _) => _session.Stop();
 
         _startWithWindows = new CheckBox
@@ -141,6 +149,8 @@ internal sealed class MainForm : Form
             Left = pad,
             Top = 256,
             AutoSize = true,
+            ForeColor = Theme.Text,
+            BackColor = Theme.Window,
             Checked = _settings.StartWithWindows
         };
         _startWithWindows.CheckedChanged += OnStartWithWindowsChanged;
@@ -196,7 +206,13 @@ internal sealed class MainForm : Form
 
     private ContextMenuStrip BuildTrayMenu()
     {
-        var menu = new ContextMenuStrip();
+        var menu = new ContextMenuStrip
+        {
+            Renderer = new DarkMenuRenderer(),
+            BackColor = Theme.Panel,
+            ForeColor = Theme.Text,
+            ShowImageMargin = true
+        };
         menu.Items.Add("Open Amphetamine", null, (_, _) => ShowFromTray());
         menu.Items.Add(new ToolStripSeparator());
 
@@ -236,7 +252,7 @@ internal sealed class MainForm : Form
         return menu;
     }
 
-    private Button MakeDurationButton(
+    private DarkButton MakeDurationButton(
         string label,
         int left,
         int top,
@@ -245,18 +261,15 @@ internal sealed class MainForm : Form
         TimeSpan? duration,
         bool custom = false)
     {
-        var button = new Button
+        var button = new DarkButton
         {
             Text = label,
             Left = left,
             Top = top,
             Width = width,
             Height = height,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.White,
             Tag = custom ? "custom" : duration
         };
-        button.FlatAppearance.BorderColor = Color.FromArgb(210, 210, 210);
         button.Click += (_, _) =>
         {
             if (custom)
@@ -279,14 +292,16 @@ internal sealed class MainForm : Form
             Top = top,
             Width = width,
             Height = height,
-            BackColor = Color.White
+            BackColor = Theme.Panel
         };
     }
 
-    private void StartSession(TimeSpan? duration)
+    private void StartSession(TimeSpan? duration, bool custom = false)
     {
         try
         {
+            _activeDuration = duration;
+            _activeCustom = custom;
             _session.Start(duration, _settings.KeepDisplayOn);
         }
         catch (Exception ex)
@@ -300,7 +315,7 @@ internal sealed class MainForm : Form
         using var dialog = new CustomDurationForm();
         if (dialog.ShowDialog(this) == DialogResult.OK)
         {
-            StartSession(dialog.Duration);
+            StartSession(dialog.Duration, custom: true);
         }
     }
 
@@ -349,13 +364,11 @@ internal sealed class MainForm : Form
         if (_session.IsActive)
         {
             _statusValue.Text = "Keeping this PC awake";
-            _statusValue.ForeColor = Color.FromArgb(196, 92, 38);
+            _statusValue.ForeColor = Theme.Green;
             _remainingValue.Text = _session.IsIndefinite
                 ? "Until you end the session"
                 : $"{DurationPresets.FormatRemaining(_session.Remaining ?? TimeSpan.Zero)} remaining";
             _endButton.Enabled = true;
-            _endButton.BackColor = Color.FromArgb(196, 92, 38);
-            _endButton.ForeColor = Color.White;
             Icon = _activeIcon;
             _tray.Icon = _activeIcon;
             _tray.Text = _session.IsIndefinite
@@ -364,20 +377,47 @@ internal sealed class MainForm : Form
         }
         else
         {
+            _activeDuration = null;
+            _activeCustom = false;
             _statusValue.Text = "Idle";
-            _statusValue.ForeColor = Color.FromArgb(26, 26, 26);
+            _statusValue.ForeColor = Theme.Text;
             _remainingValue.Text = "No session running";
             _endButton.Enabled = false;
-            _endButton.BackColor = Color.FromArgb(220, 220, 220);
-            _endButton.ForeColor = Color.FromArgb(120, 120, 120);
             Icon = _idleIcon;
             _tray.Icon = _idleIcon;
             _tray.Text = "Amphetamine — idle";
         }
 
+        HighlightActiveDuration();
+
         _displayHint.Text = _settings.KeepDisplayOn
             ? "Display stays on during a session."
             : "Display may turn off. The PC stays awake.";
+    }
+
+    private void HighlightActiveDuration()
+    {
+        foreach (DarkButton button in _durationButtons)
+        {
+            bool selected = false;
+            if (_session.IsActive)
+            {
+                if (_activeCustom)
+                {
+                    selected = Equals(button.Tag, "custom");
+                }
+                else if (_activeDuration is null)
+                {
+                    selected = button.Tag is null;
+                }
+                else
+                {
+                    selected = button.Tag is TimeSpan duration && duration == _activeDuration;
+                }
+            }
+
+            button.Selected = selected;
+        }
     }
 
     private void ShowFromTray()

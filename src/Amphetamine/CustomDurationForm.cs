@@ -17,10 +17,12 @@ internal sealed class CustomDurationForm : Form
         ShowInTaskbar = false;
         ClientSize = new Size(220, 92);
         Font = new Font("Segoe UI", 8.25f);
-        BackColor = Color.White;
+        BackColor = Theme.Window;
+        ForeColor = Theme.Text;
+        Theme.ApplyDarkTitleBar(this);
 
-        var hoursLabel = new Label { Text = "Hours", Left = 8, Top = 8, AutoSize = true };
-        var minutesLabel = new Label { Text = "Minutes", Left = 114, Top = 8, AutoSize = true };
+        var hoursLabel = new Label { Text = "Hours", Left = 8, Top = 8, AutoSize = true, ForeColor = Theme.Muted };
+        var minutesLabel = new Label { Text = "Minutes", Left = 114, Top = 8, AutoSize = true, ForeColor = Theme.Muted };
 
         _hours = new NumericUpDown
         {
@@ -29,7 +31,10 @@ internal sealed class CustomDurationForm : Form
             Width = 96,
             Minimum = 0,
             Maximum = 72,
-            Value = 0
+            Value = 0,
+            BackColor = Theme.Button,
+            ForeColor = Theme.Text,
+            BorderStyle = BorderStyle.FixedSingle
         };
         _minutes = new NumericUpDown
         {
@@ -38,19 +43,22 @@ internal sealed class CustomDurationForm : Form
             Width = 96,
             Minimum = 0,
             Maximum = 59,
-            Value = 30
+            Value = 30,
+            BackColor = Theme.Button,
+            ForeColor = Theme.Text,
+            BorderStyle = BorderStyle.FixedSingle
         };
 
-        var start = new Button
+        var start = new DarkButton
         {
             Text = "Start",
             Left = 54,
             Top = 58,
             Width = 76,
             Height = 24,
-            DialogResult = DialogResult.None
+            Selected = true
         };
-        var cancel = new Button
+        var cancel = new DarkButton
         {
             Text = "Cancel",
             Left = 134,

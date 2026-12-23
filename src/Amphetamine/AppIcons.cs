@@ -30,7 +30,7 @@ internal static class AppIcons
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Color.Transparent);
 
-        Color fill = sessionActive ? Color.FromArgb(196, 92, 38) : Color.FromArgb(90, 90, 96);
+        Color fill = sessionActive ? Theme.Green : Color.FromArgb(90, 90, 96);
         using var brush = new SolidBrush(fill);
         float pad = size * 0.08f;
         g.FillEllipse(brush, pad, pad, size - pad * 2, size - pad * 2);
