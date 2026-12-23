@@ -1,19 +1,40 @@
-# Caffeinated for Windows
+# Caffeinated
 
-A small Windows 11 desktop app that keeps your PC awake, similar to the macOS Amphetamine utility.
+I missed Amphetamine from my Mac when I was using Windows. I wanted a Windows app that made it easy to manage power and sleep settings, so I built Caffeinated.
 
-Start a keep-awake session indefinitely or for a set time. While a session is running, Windows is asked not to sleep. You can keep the display on, or allow the display to turn off while the PC stays awake.
+Caffeinated keeps this PC awake for a chosen duration or indefinitely. I can keep the display on, or allow the display to turn off while the PC stays awake.
+
+## Screenshots
+
+The popup opens from the tray in the bottom-right corner:
+
+![Caffeinated popup in the bottom-right corner](docs/screenshots/window.png)
+
+The tray tooltip shows the current state:
+
+![Caffeinated tray tooltip](docs/screenshots/tray.png)
+
+The coffee mug tray icon is empty when idle and filled when a session is active:
+
+![Empty and filled coffee mug icons](docs/screenshots/icons-preview.png)
+
+Idle tray icon, zoomed:
+
+![Empty coffee mug tray icon](docs/screenshots/tray-empty-zoom.png)
+
+Active tray icon, zoomed:
+
+![Filled coffee mug tray icon](docs/screenshots/tray-filled-zoom.png)
 
 ## Features
 
-- Start a session for indefinitely, 2 hours, 1 hour, 45 minutes, 30 minutes, 15 minutes, or a custom duration
-- Show whether a session is active and the time remaining
+- Keep the PC awake indefinitely, or for 2 hours, 1 hour, 45 minutes, 30 minutes, 15 minutes, or a custom duration
+- Keep the display on, or allow the display to turn off
+- Tray-only app with a popup in the bottom-right corner
 - End a session early
-- Choose whether the display stays on or may turn off
-- System tray menu with start, stop, and duration choices
 - Optional Run on Startup
-- Restores normal sleep when a timed session ends or you stop it
-- Uses `SetThreadExecutionState`, so it does not need administrator rights
+- Empty coffee mug tray icon when idle, filled green coffee mug when a session is active
+- Restores normal sleep when a timed session ends or a session is stopped
 
 ## Requirements
 
@@ -61,4 +82,4 @@ The self-test starts indefinite and timed sessions, checks display-on versus dis
 - Use **Exit** from the tray menu to quit.
 - Run on Startup launches the app in the tray.
 - The Windows installer is per-user and does not require administrator rights.
-- This app asks Windows not to sleep. It does not change your power plan.
+- This app asks Windows not to sleep. It does not change the power plan.
