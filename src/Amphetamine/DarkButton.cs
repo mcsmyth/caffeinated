@@ -77,7 +77,7 @@ internal sealed class DarkButton : Button
             Font,
             ClientRectangle,
             text,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 
     private static GraphicsPath RoundedRect(Rectangle bounds, int radius)

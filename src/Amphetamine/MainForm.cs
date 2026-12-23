@@ -70,8 +70,17 @@ internal sealed class MainForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         TopMost = true;
+        KeyPreview = true;
         Theme.ApplyDarkTitleBar(this);
         Paint += (_, e) => DrawWindowBorder(e.Graphics);
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                e.Handled = true;
+                HideToTray();
+            }
+        };
 
         _caption = new DarkCaption("Caffeinated");
         _caption.CloseClicked += (_, _) => Close();
@@ -109,6 +118,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Text,
             BackColor = Theme.Panel,
             AutoSize = false,
+            UseMnemonic = false,
             TextAlign = ContentAlignment.MiddleLeft
         };
         _remainingValue = new Label
@@ -117,6 +127,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Muted,
             BackColor = Theme.Panel,
             AutoSize = false,
+            UseMnemonic = false,
             TextAlign = ContentAlignment.MiddleCenter
         };
         _statusCard.Controls.AddRange([_statusIcon, _statusValue, _remainingValue]);
@@ -556,7 +567,7 @@ internal sealed class MainForm : Form
 
         int innerPad = ScalePx(10);
         int innerGap = ScalePx(4);
-        int iconGap = ScalePx(6);
+        int iconGap = ScalePx(4);
         int innerWidth = Math.Max(1, cardWidth - (innerPad * 2));
 
         int statusHeight = MeasureStatusMessages(_statusValue).Height;
@@ -674,8 +685,12 @@ internal sealed class MainForm : Form
 
     private static Size MeasureLabel(Label label, string text)
     {
-        Size size = MeasureText(text, label.Font);
-        return new Size(size.Width, size.Height + 2);
+        Size size = TextRenderer.MeasureText(
+            text,
+            label.Font,
+            new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        return new Size(size.Width + 2, size.Height + 2);
     }
 
     private static Size MeasureRadio(RadioButton radio)
@@ -737,6 +752,8 @@ internal sealed class MainForm : Form
         menu.Items.Add(keepDisplay);
 
         var drinkStyleMenu = new ToolStripMenuItem("Drink style");
+        drinkStyleMenu.DropDown.BackColor = Theme.Panel;
+        drinkStyleMenu.DropDown.ForeColor = Theme.Text;
         var drinkStyleItems = new List<(DrinkStyle Style, ToolStripMenuItem Item)>();
         foreach ((DrinkStyle style, _, string menuLabel) in StatusMessages.Styles)
         {
@@ -752,12 +769,17 @@ internal sealed class MainForm : Form
 
         menu.Items.Add(drinkStyleMenu);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("End session", null, (_, _) => _session.Stop());
+        var endSessionItem = new ToolStripMenuItem("End session", null, (_, _) => _session.Stop())
+        {
+            Enabled = _session.IsActive
+        };
+        menu.Items.Add(endSessionItem);
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
         menu.Opening += (_, _) =>
         {
             _syncingUi = true;
             keepDisplay.Checked = _settings.KeepDisplayOn;
+            endSessionItem.Enabled = _session.IsActive;
             foreach ((DrinkStyle style, ToolStripMenuItem item) in drinkStyleItems)
             {
                 item.Checked = _settings.DrinkStyle == style;

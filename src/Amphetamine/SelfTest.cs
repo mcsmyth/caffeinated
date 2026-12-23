@@ -270,11 +270,16 @@ internal static class SelfTest
                 && Nearly(statusIcon.Left - status.Left, status.Right - statusValue.Right, 3),
             $"card={status} icon={statusIcon} status={statusValue}");
 
+        check(
+            $"{prefix}: status label disables mnemonics so ampersands render literally",
+            !form.StatusValue.UseMnemonic && !form.RemainingValue.UseMnemonic,
+            $"statusUseMnemonic={form.StatusValue.UseMnemonic} remainingUseMnemonic={form.RemainingValue.UseMnemonic}");
+
         CheckFits(check, $"{prefix}: Idle/status text", form.StatusValue, form.StatusValue.Text);
         int availableMessageWidth = status.Width - statusIcon.Width - (statusValue.Left - statusIcon.Right) - 20;
         foreach (string message in StatusMessages.All)
         {
-            Size measured = MeasureText(message, form.StatusValue.Font);
+            Size measured = MeasureRenderedLabel(message, form.StatusValue.Font);
             check(
                 $"{prefix}: status card fits icon + '{message}'",
                 availableMessageWidth >= measured.Width && form.StatusValue.Height >= measured.Height + 2,
@@ -358,7 +363,9 @@ internal static class SelfTest
 
     private static void CheckFits(Action<string, bool, string> check, string name, Control control, string text)
     {
-        Size measured = MeasureText(text, control.Font);
+        Size measured = control is Label
+            ? MeasureRenderedLabel(text, control.Font)
+            : MeasureText(text, control.Font);
         check(
             $"{name} is tall enough for its text",
             control.Height >= measured.Height + 2,
@@ -423,6 +430,15 @@ internal static class SelfTest
             font,
             new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+    }
+
+    private static Size MeasureRenderedLabel(string text, Font font)
+    {
+        return TextRenderer.MeasureText(
+            text,
+            font,
+            new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
     }
 
     private static int MeasureRadio(RadioButton radio)
